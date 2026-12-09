@@ -1,0 +1,108 @@
+# Changelog
+
+## 0.6.1
+- **License changed to the Mozilla Public License 2.0** (MPL-2.0). Every source file carries the MPL notice.
+- Menu ⋮ → "Über Rackfrog / Lizenzen": version, license, disclaimer and the full license texts of Rackfrog and
+  of all embedded third-party packages (the built file now carries them itself).
+- README: no support, no warranty, use at your own risk.
+
+## 0.6.0
+- **Fix:** the "Anordnung" menu in the rack view closed immediately and could not be used. "Gänge und Reihen
+  wie im Grundriss" now also follows the left/right mirroring of the floor plan (drag & drop and ◀ ▶ respect it).
+- **New device type "Videogateway / Wandler"** with its own icon (detected from names such as "Gateway SDI").
+- **Icon selection:** field "Icon" in the inspector and the template dialog with about 40 icons (device types plus
+  camera, fibre, antenna, speaker, microphone, fuse, fan, UPS …). Own device types get a fixed icon under
+  Einstellungen → Kategorien.
+- **Patch targets internal / external:** each target has a switch. Internal = rack of this equipment room (link
+  symbol if it is in the plan, house symbol and yellow if not yet); external = room (required, suggestions per
+  project) plus optional rack there, shown as "Regie 2 · G05" with an arrow. Existing targets are classified by
+  their text.
+- **Patch panel label:** the field "Bezeichnung / Excel-Text" now shows in the second line of the device as soon
+  as something is written; a switch "Bezeichnung | Bauart" chooses. In Excel the label stands in front of the
+  description in the type column (re-import recognises both).
+- **Excel option "Gestell-Layout":** narrow with wrapping (as before) or wide without wrapping – columns as wide
+  as the longest text, all racks the same width, one line per rack unit; notes wrap after about 60 characters
+  and only make their own row taller.
+
+## 0.5.1
+- **Fix:** the inspector opens on every click on an element, also after it was collapsed by hand.
+- **Fix:** mouse wheel in the rack view scrolls only vertically (Shift or a tilted wheel: only horizontally);
+  scrolling is animated by Rackfrog, so the view no longer drifts diagonally after a sideways scroll (Edge).
+- Excel layout sheet: device names bold, type / model and patch panel description italic, blank panels italic.
+- "Gang hinzufügen" moved from the rack view to the floor plan toolbar (still shown in an empty rack view).
+- Aisle inspector: "+" next to each row adds a rack to that row.
+- Clear button (×) in the header search and the template filter.
+- "Excel importieren" moved from the header into the menu ⋮.
+- Menu ⋮: design as one four-way switch (Hell, Graphit, Mittelgrau, Schiefer); a second click on ⋮ closes
+  the menu.
+
+## 0.5.0
+- **Collapsible sidebars.** Arrow button on the edge of each sidebar; the state is remembered. The inspector
+  opens when something is selected and collapses again when the selection is cleared.
+- **Sidebar drag & drop:** drag a template onto another category (own category, or a base category such as
+  Gerät, Netzwerk, Server/PC, Strom/PDU, Kabelführung). Patch panels, blank panels and frame cards keep their
+  category. Category headers can be dragged to change the order.
+- **Colour presets** (all projects): swatches below every colour field, "+" saves the current colour with a
+  name, right click deletes.
+- **Settings → Kategorien:** own categories (add, rename, colour, order, delete), names and colours of the base
+  categories, own device types (add, rename, delete).
+- **Inspector:** category dropdown with own categories and "＋ Neue Kategorie …"; devices take the colour of
+  their own category (also in Excel with colouring by category, with legend). "＋ Neuer Gerätetyp …".
+- All dropdowns are sorted alphabetically except status.
+- Toolbar button (eye) to show or hide full-depth devices of the opposite side.
+- File names with date and time: `Project_2026-12-07_1346.json`, `Rackfrog-Vorlagen_2026-12-07_1346.json`.
+- Template backup and project file include colour presets, device types and category settings.
+
+## 0.4.1
+- **Fix:** Excel reported damaged content ("Wir haben ein Problem bei einigen Inhalten …") when export
+  options such as font size or row height were changed. Cell styles are no longer modified in shared objects.
+- Space above/below text in Excel: subtle 1.5 pt, clear 5 pt.
+- **Excel layout sheet: partial widths.** Each rack block has 12 device sub-columns (2 per sixth of 19").
+  ½ and ⅓ width devices fill only their own area, name and type side by side in the same colour with a
+  strong outline. Column widths "Name" and "Typ" set the left and right half of the device area.
+  Table re-import converts the new layout back, including widths and positions.
+- **Design** in menu ⋮: light, dark A graphite (default), dark B mid-grey, dark C slate. Light mode shows
+  devices in pastel versions of their category colour.
+- **Blank panels** subtle or transparent (Einstellungen → Projekt), in the app and in Excel.
+- **"Neu in der Planung"**: checkbox in the inspector (also for multiple selection), set automatically for
+  devices dragged or inserted from templates, copied, pasted or duplicated. Shown as a yellow "NEU" tag in the
+  app; in Excel the device area is neon yellow and the note says "Neu in der Planung". Survives restore and
+  table re-import.
+
+## 0.4.0
+- **Patch panel type labels per project** (Einstellungen → Bauarten & Kürzel). Default: the first import
+  abbreviation, otherwise the full name. Used in the rack view, selections, detail and compare views and in
+  all Excel sheets; recognised again on import.
+- **Excel layout sheet: complete texts.** Name, type and note cells wrap, are left-aligned and vertically
+  centred. Row heights are calculated from the text so nothing is cut off; all rack unit rows of a rack row
+  get the same height (the configured row height is the minimum). New options: space above/below text
+  (subtle/clear) and column widths for name, type and note.
+
+## 0.3.0
+- New **settings dialog** (menu ⋮ → Einstellungen) with the tabs Projekt, Import and Excel-Export.
+- **Excel export options** (stored per project): font size, row height per rack unit, colouring by row, rack,
+  function, category or status (or none) with strong/subtle intensity, choice of sheets, show/hide the side,
+  electrical, cooling and note columns, rear side as shared column block, separate columns, separate sheet or
+  omitted, page setup (none, or A4/A3, portrait/landscape, fit to width, page header, repeated header rows),
+  sums as formulas or fixed values, grey free units, file name pattern with {Projekt} {Datum} {Zeit} {Version}.
+- Patch panel detail view: ports of generic patch panels are spread over the full panel width.
+- Excel table re-import of Rackfrog exports: split front/rear layouts are merged back into one rack,
+  ½ and ⅓ width devices are recognised from the width note (also without sum formulas).
+
+## 0.2.0
+Clean-up and restructuring for publication. No functional changes to planning, import or export.
+
+- Source split into documented files (`src/js`, `src/styles`), build script produces one offline HTML file.
+- Patch panel types renamed: **Modulares Blocksystem**, **Generisches Patchfeld 19"**, **Breakout-Kassettenträger (MPO)**.
+- Neutral example plan and generic default templates (one or more per category, incl. KVM device and monitor). No manufacturer names.
+- No built-in vendor list or vendor recognition; the vendor list is maintained by the user.
+- New setting "Kürzel für den Import": own abbreviations per patch panel type for Excel import.
+- Template backup now also contains vendors, custom categories and import abbreviations.
+- Browser storage uses `rackfrog.*` keys; data of v0.1 is copied once on first start (never removed).
+- Projects, templates and Excel exports of v0.1 are converted automatically when opened.
+- Fix: re-importing an exported Excel file as table layout no longer turns coloured empty rack units into devices or stretches devices over them.
+- Automated smoke tests, example Excel file, license files.
+
+## 0.1.0
+First version under the name Rackfrog: ⅓-width devices, card frames, range selection, port statuses,
+conflict dialog, copy/paste, multi-selection, E2000/BNC/XLR symbols, versioned file names.

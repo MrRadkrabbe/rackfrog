@@ -1,0 +1,19 @@
+# Dependencies and build output (publish builds as GitHub Releases)
+node_modules/
+dist/
+
+# Never commit real planning data
+*.xlsx
+*.xlsm
+*.json
+!package.json
+!package-lock.json
+!.prettierrc.json
+!tests/fixtures/*.json
+!examples/*.xlsx
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

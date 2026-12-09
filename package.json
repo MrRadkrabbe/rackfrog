@@ -1,0 +1,20 @@
+{
+  "name": "rackfrog",
+  "version": "0.6.1",
+  "description": "Rackfrog – browser-based planning tool for 19\" racks with Excel import and export",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "format": "prettier --write \"src/**/*.{js,css,html}\" \"tools/**/*.mjs\" \"tests/**/*.mjs\"",
+    "test": "node tests/smoke.mjs"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0",
+    "prettier": "^3.3.3"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "name": "Testprojekt aus v0.1",
+  "settings": { "klimaFactor": 0.8, "defaultMaxW": 3000, "defaultHeight": 47, "defaultWidth": 60, "defaultDepth": 120, "aisleWidth": 120 },
+  "aisles": [{ "id": "a1", "name": "Warmgang 1", "type": "warm", "rows": [{ "id": "r1", "name": "Reihe 1", "rackIds": ["k1", "k2"] }] }],
+  "racks": {
+    "k1": { "id": "k1", "name": "Gestell 01", "func": "Test", "width": 60, "depth": 120, "height": 47, "maxW": 3000, "note": "", "items": [
+      { "id": "i1", "name": "Block-Patch", "cat": "patch", "u": 46, "h": 1, "side": "F", "full": true, "panel": "zvk",
+        "segs": [{ "conn": "LCDU", "n": 6, "target": "G02" }, { "conn": "CAT", "n": 6, "target": "G02" }] },
+      { "id": "i2", "name": "Patchfeld", "cat": "patch", "u": 45, "h": 1, "side": "F", "full": true, "panel": "daetw",
+        "segs": [{ "conn": "LCDU", "n": 12, "target": "G02" }] },
+      { "id": "i3", "name": "Breakout", "cat": "patch", "u": 44, "h": 1, "side": "F", "full": true, "panel": "fs",
+        "segs": [{ "conn": "FS", "n": 12, "target": "G02", "gst": ["geplant", "defekt", "geplant"] }] },
+      { "id": "i4", "name": "Switch", "type": "Switch", "cat": "network", "u": 40, "h": 1, "side": "F", "full": true, "elec": 200, "vendor": "Beispiel AG" }
+    ] },
+    "k2": { "id": "k2", "name": "Gestell 02", "func": "", "width": 60, "depth": 120, "height": 47, "maxW": 3000, "note": "", "items": [] }
+  },
+  "todos": [], "issues": [], "connAck": {}
+}

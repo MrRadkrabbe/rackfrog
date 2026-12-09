@@ -1,0 +1,344 @@
+/*
+ * Copyright (c) 2026 MrRadkrabbe
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+/*
+ * Rackfrog smoke tests (end-to-end in a real browser).
+ *
+ *   npm run build && npm test
+ *
+ * Uses Playwright with Chromium. Either run `npx playwright install chromium` once,
+ * or point CHROME_PATH to an installed Chrome/Chromium binary.
+ */
+import { chromium } from 'playwright';
+import { readdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import ExcelJS from 'exceljs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const distFile = readdirSync(join(root, 'dist'))
+  .filter((f) => /^Rackfrog_v[\d.]+\.html$/.test(f))
+  .map((f) => ({
+    f,
+    v: f
+      .match(/v([\d.]+)\.html$/)[1]
+      .split('.')
+      .map(Number),
+  }))
+  .sort((a, b) => {
+    for (let i = 0; i < 4; i++) if ((a.v[i] || 0) !== (b.v[i] || 0)) return (a.v[i] || 0) - (b.v[i] || 0);
+    return 0;
+  })
+  .map((x) => x.f)
+  .pop();
+if (!distFile) throw new Error('No build found – run "npm run build" first.');
+const url = pathToFileURL(join(root, 'dist', distFile)).href;
+const tmp = mkdtempSync(join(tmpdir(), 'rackfrog-'));
+
+let failed = 0;
+const results = [];
+async function test(name, fn) {
+  try {
+    await fn();
+    results.push(`  ✓ ${name}`);
+  } catch (e) {
+    failed++;
+    results.push(`  ✗ ${name}\n      ${e.message}`);
+  }
+}
+const assert = (cond, msg) => {
+  if (!cond) throw new Error(msg);
+};
+
+const browser = await chromium.launch(
+  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
+);
+const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const wait = (ms) => page.waitForTimeout(ms);
+
+await test('page loads without errors and shows the start screen', async () => {
+  await page.goto(url);
+  await wait(500);
+  assert((await page.title()) === 'Rackfrog', 'title');
+  assert(await page.isVisible('#startScreen'), 'start screen not visible');
+  assert(errors.length === 0, errors.join('; '));
+});
+
+await test('browser storage of v0.1 is copied, not moved', async () => {
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem(
+      'gestellplan.templates.v1',
+      JSON.stringify([{ name: 'Alte Vorlage', cat: 'patch', h: 1, panel: 'zvk', segs: [] }]),
+    );
+  });
+  await page.reload();
+  await wait(500);
+  const r = await page.evaluate(() => ({
+    tpl: TPL.find((t) => t.name === 'Alte Vorlage')?.panel,
+    old: localStorage.getItem('gestellplan.templates.v1') !== null,
+  }));
+  assert(r.tpl === 'block', 'legacy template not converted: ' + r.tpl);
+  assert(r.old, 'old storage key was removed');
+});
+
+await test('ships without vendors; templates are generic', async () => {
+  const r = await page.evaluate(() => ({
+    v: DEFAULT_VENDORS.length,
+    withVendor: DEFAULT_TEMPLATES.filter((t) => t.vendor).length,
+  }));
+  assert(r.v === 0 && r.withVendor === 0, JSON.stringify(r));
+});
+
+await test('new plan creates the example project', async () => {
+  await page.click('[data-st=new]');
+  await wait(300);
+  await page.click('.modal-f .btn.primary');
+  await wait(400);
+  const n = await page.evaluate(() => rackList().length);
+  assert(n > 0, 'no racks');
+});
+
+await test('project JSON from v0.1 opens and is converted', async () => {
+  await page.setInputFiles('#fileJson', join(root, 'tests/fixtures/legacy-v0.1-project.json'));
+  await wait(500);
+  const r = await page.evaluate(() => {
+    const it = rackList()[0].items;
+    const by = (n) => it.find((x) => x.name === n);
+    return [
+      by('Block-Patch').panel,
+      by('Patchfeld').panel,
+      by('Breakout').panel,
+      by('Breakout').segs[0].conn,
+      fibersOf(by('Breakout')),
+    ];
+  });
+  assert(r.join(',') === 'block,generic,breakout,CASS,24', 'conversion: ' + r.join(','));
+});
+
+await test('import abbreviations are recognised', async () => {
+  const r = await page.evaluate(() => {
+    IMPORT_ALIASES = { block: 'MB', generic: 'PF, Feld', breakout: 'BK' };
+    return [
+      'MB 24x LCDU',
+      'PF 12x SCDU',
+      'Feld 6x BNC',
+      'BK 6x MPO',
+      'Modulares Blocksystem 12x CAT',
+      'unbekannt 12x LCDU',
+    ].map((t) => panelFromText(t)?.panel || '-');
+  });
+  assert(r.join(',') === 'block,generic,generic,breakout,block,-', r.join(','));
+  const labels = await page.evaluate(() => {
+    const a = ['block', 'generic', 'breakout'].map((k) => panelName(k));
+    S.settings.panelLabels = { generic: 'Eigenes PF' };
+    const b = [panelName('generic'), panelFromText('Eigenes PF 12x LCDU')?.panel];
+    S.settings.panelLabels = {};
+    return [...a, ...b].join(',');
+  });
+  assert(labels === 'MB,PF,BK,Eigenes PF,generic', 'panel labels: ' + labels);
+});
+
+let exported;
+let itemsBefore = 0;
+await test('settings dialog opens from the menu', async () => {
+  await page.click('#menuBtn');
+  await wait(200);
+  await page.click('.ctx >> text=Einstellungen');
+  await wait(300);
+  await page.click('#setBody [data-sv="ui:tab"][data-val="excel"]');
+  await wait(200);
+  assert(await page.isVisible('#setBody [data-s="x:fontSize"]'), 'Excel tab not shown');
+  await page.click('.modal-f .btn.primary');
+  await wait(200);
+});
+
+await test('partial widths and fixed values survive export and table re-import', async () => {
+  await page.evaluate(() => {
+    const r = rackList()[0];
+    r.items.push(normItem({ name: 'Drittel A', cat: 'device', u: 20, h: 1, half: 'T1', elec: 10 }));
+    r.items.push(
+      normItem({ name: 'Drittel B', cat: 'device', u: 20, h: 1, half: 'T2', elec: 20, isNew: true }),
+    );
+    r.items.push(normItem({ name: 'Neues Gerät', cat: 'device', u: 18, h: 1, isNew: true }));
+    S.settings.blankStyle = 'transparent';
+    S.settings.excel = Object.assign(excelDefaults(), { sums: 'values', rear: 'columns' });
+    renderAll();
+  });
+});
+
+await test('Excel export contains all sheets', async () => {
+  itemsBefore = await page.evaluate(() => rackList().flatMap((r) => r.items).length);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);
+  exported = join(tmp, 'export.xlsx');
+  await dl.saveAs(exported);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(exported);
+  const names = wb.worksheets.map((w) => w.name);
+  for (const s of ['Gestellplanung', 'Geräteliste', 'Gestelle', 'Ports', '_rackfrog'])
+    assert(names.includes(s), 'missing sheet ' + s);
+  // font sizes stay sane (shared ExcelJS styles once multiplied them into invalid values)
+  const ws = wb.getWorksheet('Gestellplanung');
+  let maxSize = 0,
+    neon = 0;
+  ws.eachRow((row) =>
+    row.eachCell((c) => {
+      maxSize = Math.max(maxSize, (c.font && c.font.size) || 0);
+      if (c.fill && c.fill.fgColor && c.fill.fgColor.argb === 'FFF2FF00') neon++;
+    }),
+  );
+  assert(maxSize > 0 && maxSize < 40, 'font size out of range: ' + maxSize);
+  assert(neon > 0, 'no neon-yellow area for new devices');
+});
+
+await test('exported Excel can be read back as table layout', async () => {
+  await page.setInputFiles('#fileXlsx', exported);
+  await wait(1500);
+  await page.click('.modal-f .btn >> text=Tabellenlayout neu einlesen');
+  await wait(600);
+  await page.click('.modal-f .btn.primary');
+  await wait(1500);
+  if (await page.locator('.modal').filter({ hasText: 'E2000' }).count()) {
+    await page.click('.modal-f .btn.primary');
+    await wait(1000);
+  }
+  await page.keyboard.press('Escape');
+  const panels = await page.evaluate(() =>
+    rackList()
+      .flatMap((r) => r.items)
+      .filter((i) => i.cat === 'patch')
+      .map((i) => i.panel)
+      .sort()
+      .join(','),
+  );
+  assert(panels === 'block,breakout,generic', 'panels after re-import: ' + panels);
+  // coloured empty rack units must stay empty (no 'Unbenannt' items, no oversized items)
+  const after = await page.evaluate(() => rackList().flatMap((r) => r.items));
+  assert(after.length === itemsBefore, `items before ${itemsBefore}, after ${after.length}`);
+  assert(!after.some((i) => i.name === 'Unbenannt'), 'unnamed items created');
+  // with "fixed values" a shared cell only holds the total, so it is split evenly on re-import
+  const th = after.filter((i) => /^Drittel/.test(i.name)).sort((a, b) => a.name.localeCompare(b.name));
+  const pos = th.map((i) => i.name + ':' + i.half).join(',');
+  assert(pos === 'Drittel A:T1,Drittel B:T2', 'thirds after re-import: ' + pos);
+  assert(th.reduce((q, i) => q + i.elec, 0) === 30, 'total power of the thirds changed');
+  const news = after
+    .filter((i) => i.isNew)
+    .map((i) => i.name)
+    .sort()
+    .join(',');
+  assert(news === 'Drittel B,Neues Gerät', '"new in the plan" after re-import: ' + news);
+});
+
+await test('template backup includes vendors, categories and abbreviations', async () => {
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#tplExport')]);
+  const f = join(tmp, 'tpl.json');
+  await dl.saveAs(f);
+  const j = JSON.parse(readFileSync(f, 'utf8'));
+  assert(Array.isArray(j.templates) && j.templates.some((t) => t.name === 'Alte Vorlage'), 'templates');
+  assert(Array.isArray(j.vendors) && Array.isArray(j.categories), 'vendors/categories');
+  assert(j.importAliases && j.importAliases.generic === 'PF, Feld', 'aliases');
+});
+
+await test('v0.5: sidebars, categories, presets, sorted dropdowns, file names', async () => {
+  const r = await page.evaluate(() => {
+    const out = {};
+    setSide('left', false);
+    out.lc = $('#app').classList.contains('lc');
+    setSide('left', true);
+    const rack = rackList()[0];
+    const it = normItem({ name: 'Kat-Test', cat: 'device', u: 2, h: 1 });
+    rack.items.push(it);
+    UI.sel = { t: 'item', id: it.id };
+    renderAll();
+    out.rightOpen = !$('#app').classList.contains('rc');
+    UCATS.push({ id: 'uc_test', name: 'Aaa Test', color: '#123456' });
+    setItemCat(it, 'u:uc_test');
+    out.color = itemColor(it);
+    out.label = catLabel(it);
+    out.dt = DEVTYPES[addDevtype('Zzz Typ')];
+    renderInspector();
+    out.dtLast = [...document.querySelectorAll('#inspector [data-k=devtype] option')]
+      .map((o) => o.value)
+      .slice(-2);
+    out.statusFirst = document.querySelector('#inspector [data-k=status] option').value;
+    UI.sel = null;
+    renderAll();
+    out.rightClosed = $('#app').classList.contains('rc');
+    out.stamp = /^\d{4}-\d\d-\d\d_\d{4}$/.test(fileStamp());
+    return out;
+  });
+  assert(r.lc && r.rightOpen && r.rightClosed, 'sidebar states ' + JSON.stringify(r));
+  assert(r.color === '#123456' && r.label === 'Aaa Test', 'own category ' + JSON.stringify(r));
+  assert(r.dt === 'Zzz Typ', 'own device type');
+  assert(r.dtLast.join() === 'other,__newdt', 'device type order ' + r.dtLast);
+  assert(r.statusFirst === 'geplant', 'status must keep its order');
+  assert(r.stamp, 'file stamp');
+});
+
+await test('v0.6: patch targets internal/external, video gateway, icons', async () => {
+  const r = await page.evaluate(() => {
+    const segs = ['G01', 'G99', 'Regie 2', 'Raum 1.04 · G05'].map((target) =>
+      normSegTarget({ conn: 'LCDU', target }),
+    );
+    return {
+      segs: segs.map((s) => [s.ext, s.room || '', s.xr || '']),
+      vgw: guessType({ cat: 'device', name: 'Gateway SDI zu IP', type: '' }),
+      icon: devIcon({ cat: 'device', devtype: 'switch', icon: 'ix_camera' }),
+      split: splitPatchLabel('Anbindung Regie · ' + panelName('block') + ' 48x LCDU'),
+    };
+  });
+  assert(
+    JSON.stringify(r.segs) ===
+      JSON.stringify([
+        [false, '', ''],
+        [false, '', ''],
+        [true, 'Regie 2', ''],
+        [true, 'Raum 1.04', 'G05'],
+      ]),
+    'targets ' + JSON.stringify(r.segs),
+  );
+  assert(r.vgw === 'vgw', 'video gateway type ' + r.vgw);
+  assert(r.icon === 'ix_camera', 'own icon');
+  assert(r.split.label === 'Anbindung Regie', 'label split ' + JSON.stringify(r.split));
+});
+
+await test('v0.6: wide Excel layout does not wrap device texts', async () => {
+  await page.evaluate(() => (S.settings.excel = { ...excelOpts(), layout: 'wide' }));
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);
+  const f = join(tmp, 'wide.xlsx');
+  await dl.saveAs(f);
+  await page.evaluate(() => (S.settings.excel.layout = 'narrow'));
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(f);
+  const ws = wb.getWorksheet('Gestellplanung');
+  let wrapped = 0,
+    texts = 0;
+  ws.eachRow((row) =>
+    row.eachCell((c) => {
+      const col = (c.col - 3) % 18;
+      if (c.col < 3 || col < 1 || col > 12 || !c.value || (c.isMerged && c.master !== c)) return;
+      texts++;
+      if (c.alignment && c.alignment.wrapText) wrapped++;
+    }),
+  );
+  assert(texts > 0 && wrapped === 0, wrapped + ' of ' + texts + ' device cells wrapped in wide layout');
+});
+
+await test('no runtime errors', async () => {
+  assert(errors.length === 0, errors.join('; '));
+});
+
+await browser.close();
+console.log(`Rackfrog ${distFile}\n` + results.join('\n'));
+if (failed) {
+  console.log(`\n${failed} test(s) failed`);
+  process.exit(1);
+}
+console.log('\nall tests passed');

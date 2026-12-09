@@ -1,0 +1,190 @@
+<!doctype html>
+<!--
+  Rackfrog – Copyright (c) 2026 MrRadkrabbe
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+  Third-party software notices: menu ⋮ → „Über Rackfrog / Lizenzen“.
+-->
+<!--
+  Rackfrog – page skeleton.
+  tools/build.mjs inlines all styles at "@styles" and ExcelJS plus all application scripts at "@scripts",
+  producing one offline file in dist/. Do not open this file directly.
+-->
+<html lang="de" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rackfrog</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20140%20140%22%3E%3Crect%20width%3D%22140%22%20height%3D%22140%22%20rx%3D%2230%22%20fill%3D%22%2316181d%22/%3E%3Crect%20x%3D%2235%22%20y%3D%2252%22%20width%3D%2270%22%20height%3D%2266%22%20rx%3D%227%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22/%3E%3Cline%20x1%3D%2248%22%20y1%3D%2271%22%20x2%3D%2292%22%20y2%3D%2271%22%20stroke%3D%22%234797ff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2248%22%20y1%3D%2286%22%20x2%3D%2292%22%20y2%3D%2286%22%20stroke%3D%22%234797ff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2248%22%20y1%3D%22101%22%20x2%3D%2280%22%20y2%3D%22101%22%20stroke%3D%22%234797ff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2243%22%20r%3D%2212%22%20fill%3D%22%2316181d%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22/%3E%3Ccircle%20cx%3D%2291%22%20cy%3D%2243%22%20r%3D%2212%22%20fill%3D%22%2316181d%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22/%3E%3Ccircle%20cx%3D%2251%22%20cy%3D%2243%22%20r%3D%224.5%22%20fill%3D%22%233ccf8e%22/%3E%3Ccircle%20cx%3D%2293%22%20cy%3D%2243%22%20r%3D%224.5%22%20fill%3D%22%233ccf8e%22/%3E%3C/svg%3E"
+    />
+    <!-- @styles -->
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <div class="logo">
+          <div class="mark">
+            <svg viewBox="0 0 140 140" class="rflogo" aria-hidden="true">
+              <rect width="140" height="140" rx="30" fill="#16181d" />
+              <rect x="35" y="52" width="70" height="66" rx="7" fill="none" stroke="#fff" stroke-width="6" />
+              <line
+                x1="48"
+                y1="71"
+                x2="92"
+                y2="71"
+                stroke="#4797ff"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+              <line
+                x1="48"
+                y1="86"
+                x2="92"
+                y2="86"
+                stroke="#4797ff"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+              <line
+                x1="48"
+                y1="101"
+                x2="80"
+                y2="101"
+                stroke="#4797ff"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+              <circle cx="49" cy="43" r="12" fill="#16181d" stroke="#fff" stroke-width="6" />
+              <circle cx="91" cy="43" r="12" fill="#16181d" stroke="#fff" stroke-width="6" />
+              <circle cx="51" cy="43" r="4.5" fill="#3ccf8e" />
+              <circle cx="93" cy="43" r="4.5" fill="#3ccf8e" />
+            </svg>
+          </div>
+          <div>
+            <b>Rackfrog</b><br /><input
+              id="projName"
+              class="projname"
+              spellcheck="false"
+              title="Projektname"
+            />
+          </div>
+        </div>
+        <div class="seg" id="viewSeg">
+          <button data-v="racks" class="on">
+            <svg class="i" viewBox="0 0 24 24">
+              <rect x="4" y="3" width="7" height="18" rx="1" />
+              <rect x="13" y="3" width="7" height="18" rx="1" /></svg
+            >Gestelle
+          </button>
+          <button data-v="floor">
+            <svg class="i" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M3 10h18M3 14h18" /></svg
+            >Grundriss
+          </button>
+          <button data-v="overview">
+            <svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>Übersicht
+          </button>
+          <button data-v="todos">
+            <svg class="i" viewBox="0 0 24 24"><path d="m4 7 2 2 4-4M4 17l2 2 4-4M13 7h7M13 17h7" /></svg
+            >Offene Punkte <span id="todoBadge" class="badge ok" style="background: var(--warn)">0</span>
+          </button>
+        </div>
+        <div class="grow"></div>
+        <div class="search">
+          <svg class="i" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input id="globalSearch" placeholder="Suchen…  ( / )" autocomplete="off" />
+          <button class="sclear" data-clear="globalSearch" title="Suche zurücksetzen">×</button>
+          <div id="searchRes" class="searchres hidden"></div>
+        </div>
+        <button class="btn ghost icon" id="undoBtn" title="Rückgängig (Strg+Z)">
+          <svg class="i" viewBox="0 0 24 24">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+          </svg>
+        </button>
+        <button class="btn ghost icon" id="redoBtn" title="Wiederholen (Strg+Y)">
+          <svg class="i" viewBox="0 0 24 24">
+            <path d="m15 14 5-5-5-5" />
+            <path d="M20 9H9a5 5 0 0 0 0 10h3" />
+          </svg>
+        </button>
+        <button class="btn ghost" id="warnBtn" title="Prüfung">
+          <svg class="i" viewBox="0 0 24 24">
+            <path d="M12 3 2 20h20L12 3z" />
+            <path d="M12 10v4M12 17h.01" /></svg
+          ><span id="warnBadge" class="badge ok">0</span>
+        </button>
+        <button class="btn primary" id="exportBtn">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 21h16" /></svg>Excel exportieren
+        </button>
+        <button class="btn ghost icon" id="menuBtn" title="Projekt">
+          <svg class="i" viewBox="0 0 24 24">
+            <circle cx="12" cy="5" r="1" />
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="12" cy="19" r="1" />
+          </svg>
+        </button>
+      </header>
+
+      <aside class="left">
+        <button class="sidetog" id="togLeft" title="Seitenleiste ein-/ausklappen">
+          <svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
+        </button>
+        <div class="sidestrip" data-side="left">Gerätevorlagen</div>
+        <div class="side-h">
+          <h3>Gerätevorlagen</h3>
+          <button class="btn ghost icon" id="newCatBtn" title="Neue Kategorie">
+            <svg class="i" viewBox="0 0 24 24">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <path d="M12 10v6M9 13h6" />
+            </svg></button
+          ><button class="btn ghost icon" id="newTplBtn" title="Neue Vorlage">
+            <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        </div>
+        <div class="tplsearchwrap">
+          <input class="tplsearch" id="tplSearch" placeholder="Vorlagen filtern…" />
+          <button class="sclear" data-clear="tplSearch" title="Filter zurücksetzen">×</button>
+        </div>
+        <div class="side-body" id="tplList"></div>
+        <div class="side-foot">
+          <button class="btn ghost" id="tplExport" title="Vorlagen als JSON sichern">
+            <svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 21h16" /></svg>Sichern
+          </button>
+          <button class="btn ghost" id="tplImport" title="Vorlagen laden">
+            <svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>Laden
+          </button>
+        </div>
+      </aside>
+
+      <main id="main" class="dots"></main>
+
+      <aside class="right">
+        <button class="sidetog" id="togRight" title="Inspector ein-/ausklappen">
+          <svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+        <div class="sidestrip" data-side="right">Eigenschaften</div>
+        <div id="inspector" style="overflow: auto; height: 100%"></div>
+      </aside>
+
+      <footer id="footer"></footer>
+    </div>
+    <div id="toasts"></div>
+    <div id="startScreen" class="hidden"></div>
+    <div id="printArea" data-theme="light"></div>
+    <datalist id="dlRacks"></datalist>
+    <datalist id="dlRooms"></datalist>
+    <input type="file" id="fileXlsx" accept=".xlsx,.xlsm" class="hidden" />
+    <input type="file" id="fileJson" accept=".json" class="hidden" />
+    <input type="file" id="fileTpl" accept=".json" class="hidden" />
+
+    <!-- @scripts -->
+  </body>
+</html>

@@ -1,0 +1,300 @@
+/*
+ * Copyright (c) 2026 MrRadkrabbe
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+/*
+ * Rackfrog – view-racks.js
+ * Main rack view: aisles, rows, racks, elevations, in-rack patch graphics.
+ *
+ * All files in src/js are concatenated in file-name order into one script by tools/build.mjs.
+ * Top-level declarations are therefore shared between files.
+ */
+/** Renders the main area for the active view. */
+function renderMain() {
+  const m = $('#main');
+  const sc = [m.scrollLeft, m.scrollTop];
+  m.classList.toggle('dots', UI.view === 'racks');
+  CUR_HL = UI.view === 'racks' && UI.hl && UI.hl.on ? hlFor(UI.hl.a, UI.hl.b, UI.hl.ext) : null;
+  CONFL = null;
+  if (UI.view === 'racks') {
+    const CL = connections();
+    CONFL = {};
+    for (const r of rackList()) CONFL[r.id] = rackConflicts(r.id, CL).filter((c) => c.state !== 'ack').length;
+  }
+  if (UI.view === 'racks') m.innerHTML = renderRacksView();
+  else if (UI.view === 'floor') m.innerHTML = renderFloor();
+  else if (UI.view === 'todos') m.innerHTML = renderTodos();
+  else m.innerHTML = renderOverview();
+  m.scrollLeft = sc[0];
+  m.scrollTop = sc[1];
+}
+/** Rack view: aisles, rows and racks. */
+function renderRacksView() {
+  const z = UI.zoom;
+  const oi = S.issues.filter((i) => i.status === 'open').length;
+  let h = `<div class="toolbar">
+    <div class="seg" id="faceSeg"><button data-f="F" class="${UI.face === 'F' ? 'on' : ''}">Vorderseite</button><button data-f="B" class="${UI.face === 'B' ? 'on' : ''}">Rückseite</button><button data-f="FB" class="${UI.face === 'FB' ? 'on' : ''}">Beide</button></div>
+    <button class="btn ghost ${UI.hideGhosts ? '' : 'on'}" data-ghosts title="Gegenseite durchscheinen lassen: Geräte mit voller Bautiefe von der anderen Seite schattiert anzeigen (an/aus)">${ic(UI.hideGhosts ? 'eyeoff' : 'eye')}</button>
+    <div class="seg" title="Ist-Zustand oder Zielzustand nach Umzügen/Rückbau"><button data-ph="ist" class="${UI.phase === 'ist' ? 'on' : ''}">Ist</button><button data-ph="ziel" class="${UI.phase === 'ziel' ? 'on' : ''}">${ic('move', 'i', 'width:13px;height:13px')}Ziel</button></div>
+    <div class="seg" title="Zoom – auch mit Strg + Mausrad"><button data-z="-">−</button><button data-z="0" id="zoomLbl" style="min-width:56px;justify-content:center" title="Auf 100 % zurücksetzen">${Math.round(z * 100)} %</button><button data-z="+">+</button><button data-z="fit" title="An Breite anpassen">${ic('fill', 'i', 'width:14px;height:14px')}</button></div>
+    <button class="btn ghost" data-act="rackOrder" title="Anordnung der Gänge">${ic('aisle')}Anordnung</button>
+    ${oi ? `<button class="btn" data-act="wizard" style="color:var(--warn)">${ic('wand')}Import-Assistent · ${oi} offen</button>` : ''}
+    ${hlBar()}
+    <span class="grow"></span>
+    <button class="btn ghost" data-act="print" title="Gestellblätter drucken / als PDF speichern">${ic('print')}Gestellblatt</button>
+  </div><div class="canvas" style="zoom:${z}">`;
+  const AL =
+    UI.rackOrder === 'floor'
+      ? floorCfg()
+          .order.map((id) => S.aisles.find((a) => a.id === id))
+          .filter(Boolean)
+      : S.aisles;
+  for (const a of AL) {
+    const sel = UI.sel && UI.sel.t === 'aisle' && UI.sel.id === a.id;
+    let e = 0,
+      n = 0;
+    a.rows.forEach((rw) =>
+      rw.rackIds.forEach((id) => {
+        const r = S.racks[id];
+        if (r) {
+          e += rackStats(r, UI.phase).e;
+          n++;
+        }
+      }),
+    );
+    h += `<section class="aisle ${sel ? 'sel' : ''}" data-aisle="${a.id}">
+      <div class="aisle-h" data-act="selAisle"><span class="pill ${a.type}">${a.type === 'warm' ? 'Warmgang' : 'Kaltgang'}</span><h2>${esc(a.name)}</h2><span class="meta">${n} Gestelle · ${fmtKW(e)} kW${UI.phase === 'ziel' ? ' · Zielzustand' : ''}</span></div>`;
+    (UI.rackOrder === 'floor' ? rowsDisplayFloor(a) : a.rows).forEach((rw, ri) => {
+      if (ri === 1)
+        h += `<div class="aisleband ${a.type}">${a.type === 'warm' ? 'Warmgang – Rückseiten der Reihen zeigen hierher' : 'Kaltgang – Vorderseiten der Reihen zeigen hierher'} · ${esc(a.name)}</div>`;
+      h += `<div class="rowwrap"><div class="rowlabel">${esc(rw.name)} · Blick von vorne</div><div class="row" data-row="${rw.id}">`;
+      // "as in the floor plan": the left/right mirroring of the floor plan reverses the racks of every row
+      const mirrorH = UI.rackOrder === 'floor' && (floorCfg().mirror[a.id] || {}).h;
+      for (const id of mirrorH ? [...rw.rackIds].reverse() : rw.rackIds) {
+        const r = S.racks[id];
+        if (r) h += renderRack(r);
+      }
+      h += `<button class="addrack" data-act="addRack" data-row="${rw.id}">${ic('plus', 'i', 'width:22px;height:22px')}<span>Gestell</span></button></div></div>`;
+    });
+    h += '</section>';
+  }
+  if (!S.aisles.length)
+    h += `<div class="empty">Noch keine Gänge angelegt.<br><button class="btn primary" data-act="addAisle" style="margin-top:10px">${ic('plus')}Gang hinzufügen</button></div>`;
+  return h + '</div>';
+}
+let CONFL = null;
+/** Pixel width of a rack. */
+function rackPx(r) {
+  const extra = Math.max(0, r.width - 60) * 2.2;
+  return { chan: Math.round(extra / 2) };
+}
+/** One rack with header, chips and elevation. */
+function renderRack(r, opts = {}) {
+  const ph = opts.print ? 'ist' : UI.phase;
+  const st = rackStats(r, ph);
+  const sel = !opts.print && UI.sel && UI.sel.t === 'rack' && UI.sel.id === r.id;
+  const faces = opts.faces || (UI.face === 'FB' ? ['F', 'B'] : [UI.face]);
+  const eP = Math.min(100, (st.e / r.maxW) * 100),
+    kP = Math.min(100, (st.k / r.maxW) * 100),
+    uP = (st.used / r.height) * 100;
+  const col = (p) => (p >= 100 ? 'var(--bad)' : p > 85 ? 'var(--warn)' : 'var(--accent)');
+  const todos = S.todos.filter((t) => !t.done && t.rack === r.id).length;
+  const unpl = ph === 'ziel' ? zielMap()[r.id]?.unplaced.length || 0 : 0;
+  const portChips =
+    Object.entries(st.ports)
+      .map(([c, n]) => `<span class="chip">${n}× ${esc(c.replace(' Duplex', '-D'))}</span>`)
+      .join('') + (st.fib ? `<span class="chip">${st.fib} Fasern</span>` : '');
+  let h = `<div class="rack ${sel ? 'sel' : ''}" data-rack="${r.id}">
+    <div class="rack-h" draggable="${!opts.print}" data-act="selRack">
+      <div class="nm">${ic('rack', 'i', 'width:15px;height:15px;color:var(--text3)')}${esc(r.name)}</div>
+      <div class="fn">${esc(r.func || '—')}</div>
+      <div class="dims"><span class="chip">${r.width}×${r.depth} cm</span><span class="chip">${r.height} HE</span>${CONFL && CONFL[r.id] ? `<span class="chip bad cl" data-rconf="${r.id}" title="Konflikte anzeigen">${ic('link', 'i', 'width:11px;height:11px;vertical-align:-1px')} ${CONFL[r.id]} Gegenstelle${CONFL[r.id] > 1 ? 'n' : ''}</span>` : ''}${st.unknown ? `<span class="chip warn cl" data-rconf="${r.id}">${st.unknown}× ? W</span>` : ''}${st.e > r.maxW ? `<span class="chip bad cl" data-rconf="${r.id}">Überlast</span>` : ''}${todos ? `<span class="chip warn cl" data-rconf="${r.id}">${todos} offen</span>` : ''}${unpl ? `<span class="chip bad">${unpl} Umzug ohne Platz</span>` : ''}</div>
+    </div><div class="rack-b">`;
+  for (const f of faces) h += renderElev(r, f, faces.length > 1, ph);
+  h += renderPwr(r, ph);
+  h += `</div><div class="rack-f">
+      <div class="meter"><span>HE</span><span class="bar"><i style="width:${uP}%;background:${col(uP > 95 ? 90 : 0)}"></i></span><b>${st.used}/${r.height}</b></div>
+      <div class="meter"><span>${ic('bolt', 'i', 'width:11px;height:11px;vertical-align:-1px')} Elektro</span><span class="bar"><i style="width:${eP}%;background:${col((st.e / r.maxW) * 100)}"></i></span><b>${fmtW(st.e)}</b></div>
+      <div class="meter"><span>${ic('snow', 'i', 'width:11px;height:11px;vertical-align:-1px')} Klima</span><span class="bar"><i style="width:${kP}%;background:${st.k > r.maxW ? 'var(--bad)' : 'var(--cold)'}"></i></span><b>${fmtW(st.k)}</b></div>
+      ${portChips ? `<div class="dims">${portChips}</div>` : ''}
+    </div></div>`;
+  return h;
+}
+/** CSS class for a patch target (ok, mismatch, unknown). */
+/** Target text as shown on a device: external areas get an arrow. */
+const tgtDisp = (t) => (isExtTarget(t) ? '↗ ' + t : t);
+/** Tooltip of a target on a device. */
+const tgtHint = (t) =>
+  !t
+    ? ''
+    : isExtTarget(t)
+      ? 'Extern: ' + t
+      : resolveRack(t)
+        ? t
+        : t + ' – Gestell im Geräteraum, noch nicht im Plan';
+function tgtCls(t) {
+  if (!t) return '';
+  if (resolveRack(t)) return '';
+  return looksRack(t) ? 'notin' : 'ext';
+}
+/** Groups equal neighbouring segments for compact display. */
+function groupSegs(segs, from, to) {
+  // aufeinanderfolgende Slots gleichen Ziels
+  const g = [];
+  for (let i = from; i < to; i++) {
+    const s = segs[i] || { conn: '' };
+    const key = s.conn ? s.target || '' : '\u0000' + i;
+    const last = g[g.length - 1];
+    if (last && last.key === key && s.conn) last.n++;
+    else g.push({ key, start: i - from, n: 1, t: s.conn ? s.target || '' : '' });
+  }
+  return g;
+}
+/** Small patch panel graphic inside the rack. */
+function patchHtml(it, face) {
+  const segs = it.segs || [];
+  const hs = CUR_HL ? CUR_HL.slots.get(it.id) : null;
+  const md = (it.media || '').includes('OM3') ? ' om3' : (it.media || '').includes('OM4') ? ' om4' : '';
+  if (it.panel === 'block') {
+    let out = '';
+    for (let row = 0; row < it.h; row++) {
+      const from = row * 8,
+        to = from + 8;
+      let g = '';
+      for (const grp of groupSegs(segs, from, to))
+        if (grp.t)
+          g += `<span class="zl ${tgtCls(grp.t)}" style="grid-row:1;grid-column:${grp.start + 1} / span ${grp.n}" title="${esc(tgtHint(grp.t))}">${esc(tgtDisp(grp.t))}</span>`;
+      for (let i = from; i < to; i++) {
+        const s = segs[i] || { conn: '' };
+        g += `<div class="zb ${s.conn || 'e'} ${hs && hs.has(i) ? 'hl' : ''} ${segBad(it, s) ? 'stbad' : ''}" style="grid-column:${i - from + 1}" title="Block ${i + 1}${s.conn ? ': ' + s.conn + (s.target ? ' → ' + esc(s.target) : '') : ' (leer)'}">${'<i></i>'.repeat(6)}</div>`;
+      }
+      out += `<div class="blk">${g}</div>`;
+    }
+    return `<div class="pp${md}">${out}</div>`;
+  }
+  if (it.panel === 'breakout') {
+    const rear = face === 'rear';
+    let out = '';
+    for (let row = 0; row < it.h; row++) {
+      const from = row * 4,
+        to = from + 4;
+      let g = '';
+      for (const grp of groupSegs(segs, from, to))
+        if (grp.t)
+          g += `<span class="zl ${tgtCls(grp.t)}" style="grid-row:1;grid-column:${grp.start + 1} / span ${grp.n}" title="${esc(tgtHint(grp.t))}">${esc(tgtDisp(grp.t))}</span>`;
+      for (let i = from; i < to; i++) {
+        const s = segs[i] || {};
+        g += `<div class="fc ${rear ? 'rear' : ''} ${s.conn ? '' : 'e'} ${hs && hs.has(i) ? 'hl' : ''} ${s.conn && segBad(it, s) ? 'stbad' : ''}" style="grid-column:${i - from + 1}" title="Kassette ${i + 1}${s.conn ? (rear ? ': 3× MPO8' : ': 12× LCDU') + (s.target ? ' → ' + esc(s.target) : '') : ' (leer)'}">${'<i></i>'.repeat(rear ? 3 : 12)}</div>`;
+      }
+      out += `<div class="brk">${g}</div>`;
+    }
+    return `<div class="pp${md}">${out}</div>`;
+  }
+  // Generic patch panel
+  const used = segs.filter((s) => s.conn && +s.n > 0);
+  if (!used.length) return '';
+  const total = used.reduce((a, s) => a + (+s.n || 0), 0);
+  const twoRows = total > 24 || it.h > 1;
+  let g = '';
+  segs.forEach((s, si) => {
+    if (!(s.conn && +s.n > 0)) return;
+    const n = Math.min(+s.n || 0, 96);
+    const cols = twoRows ? Math.ceil(n / 2) : n;
+    g += `<div class="dg ${hs && hs.has(si) ? 'hl' : ''} ${segBad(it, s) ? 'stbad' : ''}">${s.target ? `<span class="gl ${tgtCls(s.target)}" title="${esc(tgtHint(s.target))}">${esc(tgtDisp(s.target))}</span>` : `<span class="gl" style="border-color:transparent">&nbsp;</span>`}<div class="dp ${s.conn}" style="grid-template-columns:repeat(${cols},${s.conn === 'MPO' ? 8 : s.conn === 'SCDU' ? 5 : 4}px)" title="${n}× ${esc(CONN[s.conn]?.l || s.conn)}${s.target ? ' → ' + esc(s.target) : ''}">${'<i></i>'.repeat(n)}</div></div>`;
+  });
+  return `<div class="pp${md}"><div class="dw">${g}</div></div>`;
+}
+/** Rack elevation (front or rear) with all items. */
+function renderElev(r, face, showLbl, ph) {
+  const { chan } = rackPx(r);
+  const H = r.height;
+  let rail = '';
+  for (let u = H; u >= 1; u--) rail += `<div>${u}</div>`;
+  let devs = '';
+  const hiQ = (UI.hilite || '').toLowerCase();
+  const todoSet = new Set(S.todos.filter((t) => !t.done && t.item).map((t) => t.item));
+  for (const v of viewItems(r, ph)) {
+    const it = v.it;
+    let mode;
+    if (v.side === face) mode = 'solid';
+    else if (it.full) mode = it.cat === 'patch' && it.panel === 'breakout' ? 'rear' : 'ghost';
+    else continue;
+    if (mode === 'ghost' && UI.hideGhosts) continue;
+    const top = H - (v.u + v.h - 1);
+    const c = itemColor(it);
+    let half = v.half;
+    if (half && face === 'B') half = mirrorPos(half);
+    const sel = isSel(it.id);
+    const hit = hiQ && (it.name + ' ' + it.type).toLowerCase().includes(hiQ);
+    const cls = [
+      'dev',
+      half ? 'half ' + half : '',
+      it.frame && mode === 'solid' ? 'isframe' : '',
+      mode === 'ghost' ? 'ghost' : '',
+      mode === 'rear' ? 'rearface' : '',
+      it.status === 'reserve' ? 'reserve' : '',
+      it.status === 'rueckbau' ? 'rueckbau' : '',
+      it.cat === 'cable' ? 'cable' : '',
+      it.cat === 'blank' ? 'blank' + (S.settings.blankStyle === 'transparent' ? ' transparent' : '') : '',
+      sel ? 'sel' : '',
+      hit ? 'hit' : '',
+      v.incoming ? 'incoming' : '',
+      v.unsure ? 'unsure' : '',
+      CUR_HL && CUR_HL.items.has(it.id) ? 'hlpanel' : '',
+    ].join(' ');
+    const isPatch = it.cat === 'patch' && !half && (mode === 'solid' || mode === 'rear');
+    const sub = it.cat === 'patch' ? (it.subShow === 'label' && it.type ? it.type : patchShort(it)) : it.type;
+    let inner_ = `<div class="dtx"><div class="dn">${esc(it.name)}</div>${sub && it.cat !== 'cable' && (it.h > 1 || !isPatch || true) ? `<div class="dt">${esc(sub)}</div>` : ''}</div>`;
+    if (isPatch) inner_ += patchHtml(it, mode === 'rear' ? 'rear' : 'front');
+    else if (it.frame && mode === 'solid') inner_ += frameHtml(it, ph !== 'ziel');
+    else if (mode === 'solid' && ACTIVE.has(it.cat) && it.status !== 'reserve')
+      inner_ += `<div class="leds"><i></i><i class="${it.cat === 'network' ? 'b' : ''}"></i></div>`;
+    if (it.status === 'umzug' && !v.incoming && mode !== 'ghost')
+      inner_ += `<span class="mv" title="Umzug geplant">→ ${esc(it.moveTo || '?')}</span>`;
+    if (v.incoming && mode !== 'ghost')
+      inner_ += `<span class="mv" title="Umzug aus ${esc(v.from.name)}${v.unsure ? ' – Position automatisch gewählt' : ''}">← ${esc(shortRack(v.from))}</span>`;
+    if (mode === 'ghost') inner_ += `<span class="sidebadge">${it.side === 'F' ? 'V' : 'R'}</span>`;
+    if (mode === 'rear') inner_ += `<span class="sidebadge">MPO</span>`;
+    if (it.isNew && it.cat !== 'blank' && mode !== 'ghost')
+      inner_ += `<span class="newtag" title="Neu in der Planung">NEU</span>`;
+    if (todoSet.has(it.id)) inner_ += `<span class="tdot" title="Offener Punkt"></span>`;
+    if (exhaustFront(it) && mode === 'solid')
+      inner_ += `<span class="warnico" title="Abluft zur Vorderseite">${ic('warn', 'i', 'width:11px;height:11px')}</span>`;
+    const drag = mode === 'solid' && ph !== 'ziel';
+    devs += `<div class="${cls}" draggable="${drag}" data-item="${it.id}" style="--c:${c};top:calc(var(--he)*${top});height:calc(var(--he)*${v.h} - 1px)" title="${esc(it.name)}${sub ? ' – ' + esc(sub) : ''}&#10;HE ${v.u}${v.h > 1 ? '–' + (v.u + v.h - 1) : ''} · ${it.side === 'F' ? 'Vorderseite' : 'Rückseite'}${it.elec != null ? '&#10;' + fmtW(it.elec) : ''}">${inner_}</div>`;
+  }
+  return `<div class="elev">${showLbl ? `<div class="sidelbl">${face === 'F' ? 'Vorne' : 'Hinten'}</div>` : ''}<div class="frame">
+    ${chan ? `<div class="chan" style="width:${chan}px"></div>` : ''}<div class="rail">${rail}</div>
+    <div class="bay ${CUR_HL ? 'dim' : ''}" data-bay="${r.id}" data-face="${face}" style="width:var(--bayw);height:calc(var(--he)*${H})">${devs}</div>
+    <div class="rail r">${rail}</div>${chan ? `<div class="chan" style="width:${chan}px"></div>` : ''}</div></div>`;
+}
+/** Power column next to a rack. */
+function renderPwr(r, ph) {
+  let h = `<div class="pwr" style="height:calc(var(--he)*${r.height})">`;
+  const rows = {};
+  for (const v of viewItems(r, ph)) {
+    const it = v.it;
+    if (it.cat === 'cable' || it.cat === 'blank' || it.cat === 'patch') continue;
+    if (it.elec == null && it.klimaAuto && !ACTIVE.has(it.cat)) continue;
+    const key = v.u + '_' + v.h;
+    (rows[key] = rows[key] || []).push(v);
+  }
+  for (const list of Object.values(rows)) {
+    const v = list[0];
+    const top = r.height - (v.u + v.h - 1);
+    let e = 0,
+      k = 0,
+      unk = false;
+    for (const x of list) {
+      if (x.it.elec == null) unk = true;
+      else e += x.it.elec;
+      const kk = klimaOf(x.it);
+      if (kk != null) k += kk;
+    }
+    const src = list.map((x) => x.it.src).filter(Boolean)[0];
+    h += `<div class="pv ${unk && !e ? 'unk' : ''}" style="top:calc(var(--he)*${top});height:calc(var(--he)*${Math.max(v.h, 1)})" title="Elektro / Klima${src ? ' · ' + SRC[src] : ''}"><span class="e">${unk && !e ? '? W' : fmtW(e)}</span><span class="k">${k ? fmtW(k) : ''}</span></div>`;
+  }
+  return h + '</div>';
+}
