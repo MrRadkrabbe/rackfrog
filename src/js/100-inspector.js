@@ -129,6 +129,7 @@ function inspHead(icon, t, s, color, right = '') {
 }
 /** Inspector for an aisle. */
 function inspAisle(a) {
+  if (isFurn(a)) return inspFurn(a);
   return (
     inspHead('aisle', a.name, a.type === 'warm' ? 'Warmgang' : 'Kaltgang') +
     `<div class="insp" data-scope="aisle">
@@ -141,23 +142,65 @@ function inspAisle(a) {
     <button class="btn danger" data-act="delAisle">${ic('trash')}Gang löschen</button></div></div>`
   );
 }
+/** Inspector for a piece of furniture (functional room). */
+function inspFurn(a) {
+  const places = a.rows[0].rackIds.map((id) => S.racks[id]).filter(Boolean);
+  const cst = furnCircuitStats(a);
+  return (
+    inspHead('aisle', a.name, `${a.short} · ${aisleRoom(a)?.name || ''}`) +
+    `<div class="insp" data-scope="aisle">
+    ${fld('Name', inp('name', a.name))}
+    ${fld('Kürzel (Arbeitsplatz)', `<input data-furnshort="1" value="${esc(a.short || '')}" placeholder="AP1">`)}
+    <div class="minihint">Ändern benennt die Einbauplätze mit um (AP1-H1 → AP2-H1).</div>
+    ${circuitEditor(null, furnCircuits(a))}
+    ${cst.length > 1 ? cst.map((x, i) => `<div class="statline"><span><i class="cdot" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:${CIRC_COLORS[i % CIRC_COLORS.length]}"></i>Kreis ${esc(x.c.name)}</span><b>${fmtW(x.normal)} · bei Ausfall ${fmtW(x.worst)}</b></div>`).join('') : ''}
+    <h4>Einbauplätze</h4>
+    ${places.map((r) => `<div class="statline" style="cursor:pointer" data-pickrack="${r.id}"><span>${esc(r.name)} · ${esc(formLabel(r.form))}</span><b>${r.height} HE · ${rackStats(r).used} belegt</b></div>`).join('') || '<div class="wctx">Noch keine Einbauplätze.</div>'}
+    <div class="inline" style="margin:8px 0 12px"><select id="placeForm" style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px">${Object.entries(
+      PLACE_FORMS,
+    )
+      .map(([k, f]) => `<option value="${k}">${esc(f.l)} (${f.h} HE)</option>`)
+      .join('')}</select><button class="btn" data-act="furnAddPlace">${ic('plus')}Einbauplatz</button></div>
+    <h4>Möbel</h4><div class="actions">
+    <button class="btn" data-act="furnSaveTpl">${ic('star')}Als Möbel-Vorlage speichern</button>
+    <button class="btn ghost" data-act="aisleUp">${ic('up')}Nach oben</button><button class="btn ghost" data-act="aisleDown">${ic('down')}Nach unten</button>
+    <button class="btn danger" data-act="delAisle">${ic('trash')}Möbel löschen</button></div></div>`
+  );
+}
 /** Inspector for a rack. */
 function inspRack(r) {
   const st = rackStats(r);
   const loc = rackLoc(r.id);
   const aOpts = {};
-  S.aisles.forEach((a) => a.rows.forEach((rw) => (aOpts[rw.id] = a.name + ' · ' + rw.name)));
+  const place = isPlace(r);
+  // a mounting place moves between furniture of functional rooms, a rack between rows of rack rooms
+  S.aisles
+    .filter((a) => isFurn(a) === place)
+    .forEach((a) =>
+      a.rows.forEach(
+        (rw) => (aOpts[rw.id] = place ? aisleRoom(a)?.name + ' · ' + a.name : a.name + ' · ' + rw.name),
+      ),
+    );
   const CL = connections().filter((c) => c.a === r.id);
   return (
     inspHead('rack', r.name, loc ? loc.aisle.name + ' · ' + loc.row.name : '') +
     `<div class="insp" data-scope="rack">
     ${fld('Name', inp('name', r.name))}
+    ${place ? fld('Bauform', sel('form', r.form, Object.fromEntries(Object.entries(PLACE_FORMS).map(([k, f]) => [k, f.l])))) : ''}
     ${fld('Funktion / Beschreibung', inp('func', r.func, 'text', 'placeholder="z. B. MoIP Video"'))}
     <div class="grid3">${fld('Breite (cm)', inp('width', r.width, 'number', 'min="40" step="10" list="dlW"'))}${fld('Tiefe (cm)', inp('depth', r.depth, 'number', 'min="40" step="10" list="dlD"'))}${fld('Höhe (HE)', `<input data-hgt="1" type="number" value="${r.height}" min="1" max="60">`)}</div>
     <datalist id="dlW"><option value="60"><option value="80"><option value="100"></datalist><datalist id="dlD"><option value="100"><option value="120"></datalist>
     ${fld('Höhe ändern', `<div class="seg full"><button data-hm="bottom" class="${UI.heightMode === 'bottom' ? 'on' : ''}">HE unten anfügen/entfernen</button><button data-hm="top" class="${UI.heightMode === 'top' ? 'on' : ''}">oben</button></div>`)}
     ${fld('Grenzwert Klima/Elektro (W)', inp('maxW', r.maxW, 'number', 'min="0" step="100"'))}
-    ${circuitEditor(r)}
+    ${
+      place
+        ? `<h4>Stromkreise</h4><div class="statline" style="cursor:pointer" data-pickaisle="${rackAisle(r).id}"><span>vom Möbel ${esc(rackAisle(r).name)}</span><b>${circuitsOf(
+            r,
+          )
+            .map((c) => esc(c.name))
+            .join(', ')}</b></div>`
+        : circuitEditor(r)
+    }
     ${fld(
       'Position',
       `<div class="inline"><select data-move="row" style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px">${Object.entries(
@@ -568,6 +611,7 @@ function applyProp(scope, k, v, el) {
   } else if (scope === 'rack') {
     const r = s.rack;
     if ((k === 'width' || k === 'depth' || k === 'maxW') && (v == null || v < 0)) return;
+    if (k === 'name' && isPlace(r)) renamePlaceTargets(r, r.name, v);
     r[k] = v;
   } else if (scope === 'card') {
     const c = s.card;
@@ -898,18 +942,21 @@ function actions(act, s, b) {
       break;
     case 'addCirc': {
       commit();
-      const cs = materializeCircuits(s.rack);
+      const own = circOwner(s);
+      const cs = own.cs();
       const used = new Set(cs.map((c) => c.name));
       const name = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find((x) => !used.has(x)) || 'K' + (cs.length + 1);
-      cs.push({ id: 'c_' + uid(), name, maxW: cs[0].maxW ?? s.rack.maxW, src: '' });
+      cs.push({ id: 'c_' + uid(), name, maxW: cs[0].maxW ?? S.settings.defaultMaxW ?? 3000, src: '' });
       renderAll();
       break;
     }
     case 'delCirc': {
-      const cs = materializeCircuits(s.rack);
+      const own = circOwner(s);
+      const cs = own.cs();
       const c = cs[+b.dataset.i];
       if (!c || cs.length < 2) break;
-      const n = s.rack.items.filter((it) => (it.psus || []).some((p) => p.c === c.id)).length;
+      const items = own.items();
+      const n = items.filter((it) => (it.psus || []).some((p) => p.c === c.id)).length;
       if (
         n &&
         !confirm(
@@ -919,15 +966,25 @@ function actions(act, s, b) {
         break;
       commit();
       cs.splice(+b.dataset.i, 1);
-      for (const it of s.rack.items)
+      for (const it of items)
         if (it.psus) it.psus = it.psus.map((p) => (p.c === c.id ? { ...p, c: cs[0].id } : p));
       if (cs.length === 1 && cs[0].id === 'A' && !cs[0].src && cs[0].name === 'A') {
-        s.rack.maxW = cs[0].maxW ?? s.rack.maxW;
-        delete s.rack.circuits; // back to the plain single circuit
+        if (!own.furn) own.obj.maxW = cs[0].maxW ?? own.obj.maxW;
+        delete own.obj.circuits; // back to the plain single circuit
       }
       renderAll();
       break;
     }
+    case 'furnAddPlace': {
+      commit();
+      const r = addPlace(s.aisle, $('#placeForm').value);
+      UI.sel = { t: 'rack', id: r.id };
+      renderAll();
+      break;
+    }
+    case 'furnSaveTpl':
+      saveFurnTemplate(s.aisle);
+      break;
     case 'addPsu': {
       commit();
       const cs = circuitsOf(s.rack);
@@ -1240,12 +1297,12 @@ function moveRackToRow(rackId, rowId, beforeId) {
 
 /* ---------- Power circuits, power supplies and network interfaces in the inspector ---------- */
 /** Circuit list of a rack (name, limit, protection / source). */
-function circuitEditor(r) {
-  const cs = circuitsOf(r);
+function circuitEditor(r, list) {
+  const cs = list || circuitsOf(r);
   return `<h4>Stromkreise</h4>${cs
     .map(
       (c, i) =>
-        `<div class="circrow"><span class="cdot" style="background:${circColor(r, c.id)}"></span><input data-circf="name" data-ci="${i}" value="${esc(c.name)}" placeholder="Name"><input data-circf="maxW" data-ci="${i}" type="number" min="0" step="100" value="${c.maxW ?? ''}" placeholder="W" title="Grenzwert in W"><input data-circf="src" data-ci="${i}" value="${esc(c.src || '')}" placeholder="Absicherung / Herkunft"><button class="minibtn" data-act="delCirc" data-i="${i}" ${cs.length > 1 ? '' : 'disabled'} title="Kreis entfernen">${ic('x', 'i', 'width:13px;height:13px')}</button></div>`,
+        `<div class="circrow"><span class="cdot" style="background:${CIRC_COLORS[i % CIRC_COLORS.length]}"></span><input data-circf="name" data-ci="${i}" value="${esc(c.name)}" placeholder="Name"><input data-circf="maxW" data-ci="${i}" type="number" min="0" step="100" value="${c.maxW ?? ''}" placeholder="W" title="Grenzwert in W"><input data-circf="src" data-ci="${i}" value="${esc(c.src || '')}" placeholder="Absicherung / Herkunft"><button class="minibtn" data-act="delCirc" data-i="${i}" ${cs.length > 1 ? '' : 'disabled'} title="Kreis entfernen">${ic('x', 'i', 'width:13px;height:13px')}</button></div>`,
     )
     .join('')}<button class="btn ghost" data-act="addCirc">${ic('plus')}Stromkreis</button>
     ${cs.length > 1 ? '<div class="minihint">Geprüft wird die Last bei Ausfall eines anderen Kreises gegen den Grenzwert des Kreises.</div>' : ''}`;
@@ -1306,9 +1363,8 @@ function newPortKindDialog(done) {
 $('#inspector').addEventListener('input', (e) => {
   const t = e.target;
   const s0 = resolveSel();
-  if (t.dataset.circf && s0?.rack && !s0.item) {
-    const r = s0.rack;
-    const c = materializeCircuits(r)[+t.dataset.ci];
+  if (t.dataset.circf && (s0?.rack || s0?.aisle) && !s0.item) {
+    const c = circOwner(s0).cs()[+t.dataset.ci];
     if (!c) return;
     if (t.dataset.circf === 'maxW') c.maxW = t.value === '' ? null : Math.max(0, +t.value);
     else c[t.dataset.circf] = t.value;
@@ -1353,4 +1409,52 @@ $('#inspector').addEventListener('dblclick', (e) => {
   if (!e.target.closest('[data-act=nicView]')) return;
   const s0 = resolveSel();
   if (s0?.item) openNicView(s0.item.id);
+});
+
+/**
+ * Owner of the circuits for the current selection: a rack, or the piece of furniture of a mounting place
+ * (or the selected furniture). cs() returns the real, editable circuit list; items() all devices fed by it.
+ */
+function circOwner(s) {
+  const a = s.aisle && isFurn(s.aisle) ? s.aisle : s.rack && isPlace(s.rack) ? rackAisle(s.rack) : null;
+  if (a) {
+    const places = () => a.rows[0].rackIds.map((id) => S.racks[id]).filter(Boolean);
+    return {
+      furn: true,
+      obj: a,
+      cs: () => (a.circuits && a.circuits.length ? a.circuits : (a.circuits = clone(furnCircuits(a)))),
+      items: () => places().flatMap((r) => r.items),
+    };
+  }
+  return { furn: false, obj: s.rack, cs: () => materializeCircuits(s.rack), items: () => s.rack.items };
+}
+
+$('#inspector').addEventListener('click', (e) => {
+  const pr = e.target.closest('[data-pickrack]');
+  const pa = e.target.closest('[data-pickaisle]');
+  if (!pr && !pa) return;
+  UI.sel = pr ? { t: 'rack', id: pr.dataset.pickrack } : { t: 'aisle', id: pa.dataset.pickaisle };
+  afterSelect();
+});
+$('#inspector').addEventListener('change', (e) => {
+  const t = e.target;
+  if (!t.dataset.furnshort) return;
+  const s0 = resolveSel();
+  const a = s0?.aisle;
+  if (!a || !isFurn(a)) return;
+  const old = a.short,
+    nu = t.value.trim() || old;
+  if (nu === old) return;
+  // rename the mounting places that follow the old scheme
+  for (const id of a.rows[0].rackIds) {
+    const r = S.racks[id];
+    if (r && r.name.startsWith(old + '-')) {
+      const nn = nu + r.name.slice(old.length);
+      renamePlaceTargets(r, r.name, nn);
+      r.name = nn;
+    }
+  }
+  a.short = nu;
+  flushSnap();
+  renderAll();
 });

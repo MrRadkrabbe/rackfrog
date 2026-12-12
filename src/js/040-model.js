@@ -61,10 +61,21 @@ function resolveSel() {
 function resolveRack(t) {
   t = String(t || '').trim();
   if (!t) return null;
+  // "Raum · Platz": a rack or mounting place in a named room of this project
+  const parts = t.split(/\s+·\s+/);
+  if (parts.length > 1) {
+    const room = (S.rooms || []).find((r) => r.name.trim().toLowerCase() === parts[0].toLowerCase());
+    if (!room) return null;
+    const xr = parts.slice(1).join(' · ');
+    const list = roomRacks(room.id);
+    const m = room.kind === 'rack' && xr.match(/^G(?:estell)?\s*0*(\d+)\b/i);
+    if (m) return list.find((r) => rackNo(r) === +m[1]) || null;
+    return list.find((r) => r.name.toLowerCase() === xr.toLowerCase()) || null;
+  }
+  // G-numbers ("G03") are racks of the rack rooms; other names are looked up everywhere
   const m = t.match(/^G(?:estell)?\s*0*(\d+)\b/i);
-  const list = rackList();
-  if (m) return list.find((r) => rackNo(r) === +m[1]) || null;
-  return list.find((r) => r.name.toLowerCase() === t.toLowerCase()) || null;
+  if (m) return rackRoomRacks().find((r) => rackNo(r) === +m[1]) || null;
+  return rackList().find((r) => r.name.toLowerCase() === t.toLowerCase()) || null;
 }
 /** True if a text looks like a rack reference. */
 const looksRack = (t) => /^G(?:estell)?\s*\d+\b/i.test(String(t || '').trim());
@@ -104,7 +115,10 @@ function normSegTarget(sg) {
 /** True if a target text points outside the equipment room (external area). */
 const isExtTarget = (t) => !!String(t || '').trim() && !looksRack(t);
 /** Short rack label, e.g. "G01". */
-const shortRack = (r) => 'G' + String(rackNo(r)).padStart(2, '0');
+const shortRack = (r) =>
+  isPlace(r)
+    ? (rackRoom(r)?.name ? rackRoom(r).name + ' · ' : '') + r.name
+    : 'G' + String(rackNo(r)).padStart(2, '0');
 /** Cooling load of an item (explicit or factor × electrical). */
 const klimaOf = (it) =>
   it.klimaAuto ? (it.elec == null ? null : it.elec * S.settings.klimaFactor) : it.klima;
@@ -419,6 +433,7 @@ const countsTxt = (c) =>
 /** Plan validation: overload, collisions, inconsistent counterparts, missing values, ... */
 function checks() {
   const W = [];
+  const furnSeen = new Set(); // furniture circuits are checked once, not per mounting place
   _zielCache = null;
   for (const r of rackList()) {
     const st = rackStats(r);
@@ -437,19 +452,25 @@ function checks() {
         t: `${r.name}: Klimalast ${fmtW(st.k)} über Grenzwert ${fmtW(r.maxW)}`,
       });
     // power circuits: the load on failure of another circuit must stay below the circuit's limit
-    if (multiCirc(r))
+    const furn = isPlace(r) ? rackAisle(r) : null;
+    let doCirc = multiCirc(r);
+    if (doCirc && furn) {
+      if (furnSeen.has(furn.id)) doCirc = false;
+      else furnSeen.add(furn.id);
+    }
+    if (doCirc)
       for (const x of circuitStats(r))
         if (x.c.maxW && x.worst > x.c.maxW)
           W.push({
             lvl: 'bad',
             rack: r.id,
-            t: `${r.name}: Kreis ${x.c.name} trägt bei Ausfall eines anderen Kreises ${fmtW(x.worst)} – über Grenzwert ${fmtW(x.c.maxW)}`,
+            t: `${furn ? furn.name : r.name}: Kreis ${x.c.name} trägt bei Ausfall eines anderen Kreises ${fmtW(x.worst)} – über Grenzwert ${fmtW(x.c.maxW)}`,
           });
         else if (x.c.maxW && x.worst > x.c.maxW * 0.85)
           W.push({
             lvl: 'warn',
             rack: r.id,
-            t: `${r.name}: Kreis ${x.c.name} bei Ausfall ${fmtW(x.worst)} – über 85 % des Grenzwerts`,
+            t: `${furn ? furn.name : r.name}: Kreis ${x.c.name} bei Ausfall ${fmtW(x.worst)} – über 85 % des Grenzwerts`,
           });
     for (const it of r.items) {
       if (it.u < 1 || it.u + it.h - 1 > r.height)

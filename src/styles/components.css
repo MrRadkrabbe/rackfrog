@@ -1902,3 +1902,145 @@
   color: var(--text3);
   margin: -2px 0 8px;
 }
+
+/* v0.8: rooms, furniture and mounting places */
+.roombtn {
+  margin-left: 6px;
+  gap: 6px;
+  max-width: 220px;
+}
+.roombtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#viewSeg .disabledv {
+  opacity: 0.4;
+}
+.ctx .ctxdim {
+  color: var(--text3);
+  font-size: 11px;
+  margin-left: 6px;
+}
+.roomhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 26px 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.roomhead:first-child {
+  margin-top: 4px;
+}
+.roomhead h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.roomhead .meta {
+  color: var(--text3);
+  font-size: 12px;
+}
+.pill.furn {
+  background: color-mix(in srgb, #b07cf0 22%, transparent);
+  color: #c9a4ff;
+}
+.aisle.furn .aisle-h {
+  flex-wrap: wrap;
+}
+.furncirc {
+  display: flex;
+  gap: 16px;
+  flex: 1 1 100%;
+  max-width: 640px;
+}
+.furncirc .meter {
+  flex: 1;
+  grid-template-columns: 40px 1fr auto;
+}
+.chip.form {
+  background: color-mix(in srgb, #b07cf0 18%, transparent);
+  border-color: color-mix(in srgb, #b07cf0 40%, transparent);
+  color: #d4b8ff;
+}
+.norear {
+  padding: 16px 10px;
+  font-size: 12px;
+  color: var(--text3);
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  margin: 8px 0;
+}
+.addfurn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 520px;
+  max-width: 100%;
+  margin: 18px 0;
+  padding: 22px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  font: inherit;
+}
+.addfurn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.addfurn small {
+  color: var(--text3);
+}
+.ftlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ftrow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ftrow .ftpick {
+  flex: 1;
+}
+.ftpick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+.ftpick:hover {
+  border-color: var(--accent);
+}
+.ftpick span {
+  font-size: 12px;
+  color: var(--text3);
+}
+.roomrow {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.roomrow input {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 9px;
+  color: var(--text);
+  font: inherit;
+}

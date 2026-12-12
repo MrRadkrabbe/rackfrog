@@ -21,12 +21,13 @@ import ExcelJS from 'exceljs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const distFile = readdirSync(join(root, 'dist'))
-  .filter((f) => /^Rackfrog_v[\d.]+\.html$/.test(f))
+  .filter((f) => /^Rackfrog_v[\w.-]+\.html$/.test(f))
   .map((f) => ({
     f,
     v: f
-      .match(/v([\d.]+)\.html$/)[1]
+      .match(/v([\d.]+)/)[1]
       .split('.')
+      .filter(Boolean)
       .map(Number),
   }))
   .sort((a, b) => {
@@ -386,6 +387,48 @@ await test('v0.7: dialogs stay open when a text selection ends outside', async (
   const open = await page.locator('.modal').count();
   await page.evaluate(() => closeModal());
   assert(open === 1, 'dialog closed while selecting text');
+});
+
+await test('v0.8: rooms, furniture, mounting places and targets across rooms', async () => {
+  const r = await page.evaluate(() => {
+    const gr = curRoom();
+    const room = addRoom('func', 'Testregie');
+    const a = addFurniture(
+      room.id,
+      furnTemplates().find((t) => t.id === 'ft_ap'),
+    );
+    const places = roomRacks(room.id);
+    const t = TPL.find((x) => x.cat === 'patch' && x.panel === 'block');
+    const p1 = cloneItem(t);
+    p1.u = 2;
+    p1.name = 'Panel AP';
+    p1.segs[0].conn = 'LCDU';
+    p1.segs[0].target = shortRack(rackRoomRacks()[0]);
+    places[1].items.push(normItem(p1));
+    const p2 = cloneItem(t);
+    p2.u = 30;
+    p2.name = 'Panel Raum';
+    p2.segs[0].conn = 'LCDU';
+    p2.segs[0].target = 'Testregie · ' + places[1].name;
+    rackRoomRacks()[0].items.push(normItem(p2));
+    renderAll();
+    const conns = connections()
+      .filter((c) => c.b)
+      .map((c) => c.state);
+    const out = {
+      names: places.map((x) => x.name),
+      furn: isFurn(a),
+      conns,
+      g1: resolveRack('G01') === rackRoomRacks()[0],
+      floorAisles: floorCfg().order.includes(a.id),
+    };
+    setRoom(gr.id);
+    return out;
+  });
+  assert(r.names.join() === 'AP1-H1,AP1-C1', 'place names ' + r.names);
+  assert(r.furn && !r.floorAisles, 'furniture is not in the floor plan');
+  assert(r.g1, 'G01 resolves to the rack room');
+  assert(r.conns.length === 2 && r.conns.every((s) => s === 'ok'), 'cross-room counterparts ' + r.conns);
 });
 
 await test('no runtime errors', async () => {

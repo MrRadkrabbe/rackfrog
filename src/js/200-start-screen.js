@@ -136,7 +136,9 @@ function newPlanDialog() {
           }
           p.aisles.push(ai);
         }
+        ensureRooms(p);
         S = p;
+        UI.room = p.rooms[0].id;
         startDone();
         toast(`${Object.keys(p.racks).length} Gestelle angelegt`, 'ok');
       },

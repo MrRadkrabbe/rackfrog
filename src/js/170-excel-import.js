@@ -119,11 +119,17 @@ function chooseSheet(wb, fname) {
             if (mode === 'replace' || !STARTED) {
               S.aisles = res.aisles;
               S.racks = res.racks;
+              S.rooms = [];
+              ensureRooms(S);
+              UI.room = S.rooms[0].id;
               S.name = fname.replace(/\.xlsx?m?$/i, '');
               S.todos = [];
               S.issues = res.issues;
               S.connAck = {};
             } else {
+              // added to the rack room shown (or the first rack room)
+              const target = curRoom()?.kind === 'rack' ? curRoom() : S.rooms.find((r) => r.kind === 'rack');
+              res.aisles.forEach((a) => (a.room = target ? target.id : S.rooms[0].id));
               S.aisles.push(...res.aisles);
               Object.assign(S.racks, res.racks);
               S.issues = [...S.issues.filter((i) => i.status === 'open'), ...res.issues];

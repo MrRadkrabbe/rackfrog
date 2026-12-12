@@ -238,6 +238,19 @@ $('#main').addEventListener('drop', (e) => {
   if (DRAG.kind === 'rack') {
     const rk = e.target.closest('.rack');
     const ad = e.target.closest('.addrack');
+    // racks stay in rack rooms, mounting places in furniture
+    const tRow = rk ? rackLoc(rk.dataset.rack)?.row.id : ad?.dataset.row;
+    const tAisle = tRow && S.aisles.find((a) => a.rows.some((r) => r.id === tRow));
+    if (tAisle && isFurn(tAisle) !== isPlace(S.racks[DRAG.id])) {
+      toast(
+        isFurn(tAisle) ? 'Gestelle lassen sich nicht in Möbel verschieben' : 'Einbauplätze bleiben in Möbeln',
+        'err',
+      );
+      DRAG = null;
+      clearGhosts();
+      renderAll();
+      return;
+    }
     if (rk && rk.dataset.rack !== DRAG.id) {
       commit();
       const loc = rackLoc(rk.dataset.rack);

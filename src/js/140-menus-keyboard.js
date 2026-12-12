@@ -298,6 +298,10 @@ $('#searchRes').addEventListener('click', (e) => {
 $('#viewSeg').addEventListener('click', (e) => {
   const b = e.target.closest('[data-v]');
   if (!b) return;
+  if (b.dataset.v === 'floor' && curRoom()?.kind === 'func') {
+    toast('Funktionsräume haben keinen Grundriss', 'err');
+    return;
+  }
   UI.view = b.dataset.v;
   renderAll();
 });

@@ -52,9 +52,11 @@ function newProject() {
     racks: {},
     todos: [],
     issues: [],
+    rooms: [{ id: 'room_' + uid(), name: 'Geräteraum', kind: 'rack' }],
   };
   const a = {
     id: uid(),
+    room: p.rooms[0].id,
     name: 'Warmgang 1',
     type: 'warm',
     rows: [
@@ -206,6 +208,7 @@ function load() {
     issues: [],
     connAck: {},
   };
+  ensureRooms(S);
   try {
     TPL = JSON.parse(localStorage.getItem(LS_TPL));
   } catch (e) {}
@@ -225,6 +228,7 @@ function migrate(p) {
   p.issues = p.issues || [];
   p.connAck = p.connAck || {};
   p.floor = p.floor || { order: [], mirror: {}, doors: [] };
+  ensureRooms(p);
   for (const r of Object.values(p.racks)) {
     r.items = (r.items || []).map(normItem);
   }

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 (Beta)
+- **Rooms:** a project holds several rooms – rack rooms (aisles and rows as before) and functional rooms.
+  Room selector in the header with "Alle Räume", adding, renaming, ordering and deleting rooms. Existing
+  projects become one rack room "Geräteraum".
+- **Furniture and mounting places:** functional rooms contain furniture (e.g. workplaces, control desks) with
+  mounting places: desk housing slanted / straight, under-desk container, wall cabinet, stand rack (size per
+  place, rear side only where the form has one). Names follow the workplace and form, e.g. AP1-H1, AP1-C1.
+- **Furniture templates:** built-in ones (control desk, workplace, wall cabinet, stand rack) and own ones
+  ("Als Möbel-Vorlage speichern", places and circuits without devices).
+- **Targets across rooms:** a patch target "Regie 2 · AP1-H1" links to a mounting place in another room,
+  counterparts are checked in both directions; renaming rooms or places keeps the targets.
+- **Power per furniture:** circuits belong to the piece of furniture and are shared by its mounting places;
+  load normal / on failure is shown in the furniture header.
+- **Excel:** one file per room (default) or one file with a layout sheet per room; device list and rack sheet
+  with a "Raum" column; every file carries the whole project for "Projekt wiederherstellen".
+
 ## 0.7.0
 - **Fix:** dialogs closed when a text selection was released outside the dialog (e.g. while editing a
   template). They now close only when the click starts and ends on the backdrop.
