@@ -331,6 +331,63 @@ await test('v0.6: wide Excel layout does not wrap device texts', async () => {
   assert(texts > 0 && wrapped === 0, wrapped + ' of ' + texts + ' device cells wrapped in wide layout');
 });
 
+await test('v0.7: power circuits, power supplies and network interfaces', async () => {
+  const r = await page.evaluate(() => {
+    const rack = rackList()[1];
+    const single = circuitStats(rack).length;
+    rack.circuits = [
+      { id: 'A', name: 'A', maxW: 1000, src: '' },
+      { id: 'cB', name: 'B', maxW: 1000, src: '' },
+    ];
+    rack.items.push(
+      normItem({ name: 'Dual', cat: 'server', u: 10, h: 1, elec: 400, psus: [{ c: 'A' }, { c: 'cB' }] }),
+      normItem({ name: 'Single', cat: 'device', u: 12, h: 1, elec: 100 }),
+      normItem({
+        name: 'Nics',
+        cat: 'network',
+        u: 14,
+        h: 1,
+        nics: [
+          { n: 4, form: 'SFP28', kind: 'moipA' },
+          { n: 1, form: 'RJ45', kind: 'mgmt' },
+        ],
+      }),
+    );
+    renderAll();
+    const st = circuitStats(rack).map((x) => [x.c.name, x.normal, x.worst]);
+    return {
+      single,
+      st,
+      text: nicText(rack.items.at(-1)),
+      strip: document.querySelectorAll('.dev .nics').length,
+      dots: document.querySelectorAll('.dev .psud i').length,
+    };
+  });
+  assert(r.single === 1, 'default is one circuit');
+  assert(
+    JSON.stringify(r.st) ===
+      JSON.stringify([
+        ['A', 300, 500],
+        ['B', 200, 400],
+      ]),
+    'circuit load ' + JSON.stringify(r.st),
+  );
+  assert(r.text === '4× SFP28 MoIP Amber, 1× RJ45 Management', 'interface text ' + r.text);
+  assert(r.strip > 0 && r.dots >= 3, 'rack view shows ports and supply dots');
+});
+
+await test('v0.7: dialogs stay open when a text selection ends outside', async () => {
+  await page.evaluate(() => modal('Test', '<input id="mtest" value="abc">', [{ label: 'OK' }]));
+  const bb = await page.locator('#mtest').boundingBox();
+  await page.mouse.move(bb.x + 5, bb.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(3, 3, { steps: 4 });
+  await page.mouse.up();
+  const open = await page.locator('.modal').count();
+  await page.evaluate(() => closeModal());
+  assert(open === 1, 'dialog closed while selecting text');
+});
+
 await test('no runtime errors', async () => {
   assert(errors.length === 0, errors.join('; '));
 });

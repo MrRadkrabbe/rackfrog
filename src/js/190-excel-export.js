@@ -40,6 +40,7 @@ function excelDefaults() {
     fontSize: 10.5, // base font size in pt; smaller/larger texts scale with it
     rowHeight: 17, // minimum height of one rack unit row in the layout sheet (pt)
     layout: 'narrow', // 'narrow' = narrow racks, text wraps (taller rows) | 'wide' = wide racks, no wrapping
+    power: 'total', // 'total' = one power column | 'circuits' = one column per power circuit (device list, racks)
     padding: 'subtle', // space above/below texts: subtle | clear
     colW: { name: 30, type: 34, note: 18 }, // column widths (characters) of each rack block
     colorBy: 'row', // row | rack | func | cat | status | none
@@ -831,6 +832,21 @@ async function exportXlsx() {
     }
   }
 
+  // power per circuit: one column per circuit name (option "Elektro je Kreis"), otherwise the total
+  const byCirc = o.power === 'circuits';
+  const circNames = byCirc ? [...new Set(rackList().flatMap((r) => circuitsOf(r).map((c) => c.name)))] : [];
+  /** Share of a device's load per circuit name (evenly over its supplies). */
+  const circShare = (it, r) => {
+    const out = Object.fromEntries(circNames.map((n) => [n, null]));
+    const e = it.frame ? it.elec : it.elec;
+    if (e == null) return out;
+    const ps = psusOf(it, r);
+    for (const p of ps) {
+      const n = circuitsOf(r).find((c) => c.id === p.c)?.name;
+      if (n != null) out[n] = Math.round(((out[n] || 0) + e / ps.length) * 10) / 10;
+    }
+    return out;
+  };
   const gl = wb.addWorksheet('Geräteliste', { views: [{ state: 'frozen', ySplit: 1 }] });
   gl.columns = [
     ['Gang', 16],
@@ -856,10 +872,13 @@ async function exportXlsx() {
     ['MPO8', 7],
     ['SM-Fasern', 9],
     ['Ziele', 40],
-    ['Elektro W', 10],
+    ['Medium', 14],
+    ...(byCirc ? circNames.map((n) => ['Elektro ' + n + ' W', 11]) : [['Elektro W', 10]]),
+    ['Netzteile', 10],
     ['Klima W', 10],
     ['Wertquelle', 15],
     ['Luftstrom', 14],
+    ['Schnittstellen', 40],
     ['Notiz', 40],
   ].map(([header, width]) => ({ header, width }));
   for (const a of S.aisles)
@@ -893,7 +912,9 @@ async function exportXlsx() {
             p['MPO8'] || null,
             fibersOf(it) || null,
             targetsTxt(it),
-            it.frame ? it.fElec : it.elec,
+            it.cat === 'patch' ? mediaOf(it).join(', ') || it.media || '' : '',
+            ...(byCirc ? Object.values(circShare(it, r)) : [it.frame ? it.fElec : it.elec]),
+            it.elec != null && it.cat !== 'patch' && it.cat !== 'blank' ? psuText(it, r) : '',
             it.frame
               ? it.fKlimaAuto
                 ? it.fElec == null
@@ -905,6 +926,7 @@ async function exportXlsx() {
                 : null,
             SRC[it.src] || '',
             ACTIVE.has(it.cat) ? AIRFLOW[it.airflow] : '',
+            nicText(it),
             it.frame
               ? ['Karten-Frame: Leistung = Grundlast, Karten in eigenen Zeilen', it.note]
                   .filter(Boolean)
@@ -938,10 +960,13 @@ async function exportXlsx() {
                 null,
                 null,
                 '',
-                c.elec,
+                '',
+                ...(byCirc ? circNames.map(() => null) : [c.elec]),
+                '',
                 klimaOf(c) != null ? Math.round(klimaOf(c) * 10) / 10 : null,
                 SRC[c.src] || '',
                 '',
+                nicText(c),
                 ['Teil von Frame ' + it.name, c.note].filter(Boolean).join(' · '),
               ]);
               row.font = { size: 10, color: { argb: 'FF374151' } };
@@ -971,6 +996,11 @@ async function exportXlsx() {
     ['MPO8', 8],
     ['SM-Fasern', 10],
     ['Offene Punkte', 13],
+    ...circNames.flatMap((n) => [
+      ['Kreis ' + n + ' normal W', 13],
+      ['Kreis ' + n + ' bei Ausfall W', 15],
+      ['Kreis ' + n + ' Grenzwert W', 14],
+    ]),
   ].map(([header, width]) => ({ header, width }));
   for (const a of S.aisles)
     for (const rw of a.rows)
@@ -997,6 +1027,17 @@ async function exportXlsx() {
           s.ports['MPO8'] || null,
           s.fib || null,
           S.todos.filter((t) => t.rack === r.id && !t.done).length || null,
+          ...(byCirc
+            ? (() => {
+                const cst = circuitStats(r);
+                return circNames.flatMap((n) => {
+                  const x = cst.find((y) => y.c.name === n);
+                  return x
+                    ? [Math.round(x.normal), Math.round(x.worst), x.c.maxW ?? null]
+                    : [null, null, null];
+                });
+              })()
+            : []),
         ]);
       }
   styleTable(gs);

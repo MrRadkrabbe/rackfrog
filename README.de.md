@@ -23,6 +23,7 @@ Die Daten bleiben auf deinem Rechner (Browser-Speicher und die Dateien, die du s
 - **Verbindungen** – Gegenstellen-Prüfung zwischen Gestellen, Vergleichsansicht, Markierung.
 - **Planungshilfen** – Vorlagen per Drag & Drop, Kopieren/Einfügen, Mehrfachauswahl, Umzüge (Ist/Ziel), offene Punkte, Prüfung, Rückgängig/Wiederholen.
 - **Kategorien und Farben** – eigene Kategorien und Gerätetypen, Farb-Presets, Reihenfolge der Seitenleiste per Drag & Drop; Designs Hell und drei Dunkel-Varianten; einklappbare Seitenleisten.
+- **Strom und Netzwerk** – mehrere Stromkreise je Gestell, mehrere Netzteile je Gerät (Last normal und bei Ausfall eines Kreises), Netzwerkschnittstellen mit Port-Arten (z. B. MoIP Amber/Blue, Management, KVM) und Bauformen RJ45/SFP/QSFP.
 - **Excel-Import** – liest Gestell-Layouts (ein Spaltenblock je Gestell, eine Zeile je HE) mit Import-Assistent für alles, was nicht eindeutig ist.
 - **Excel-Export** – Gestellplanung, Geräteliste, Gestelle, Verbindungen, Ports, offene Punkte sowie versteckte Projektdaten für einen verlustfreien Re-Import. Darstellung, Farben, Blätter, Spalten, Rückseite, Druckeinrichtung und Dateiname sind pro Projekt einstellbar (Menü ⋮ → Einstellungen).
 - **Drucken** – Gestellblätter über den Druckdialog des Browsers (PDF).

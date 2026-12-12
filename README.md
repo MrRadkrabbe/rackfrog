@@ -25,6 +25,7 @@ Your data stays on your computer (browser storage and the files you save).
 - **Connections** – counterpart check between racks, compare dialog, highlighting.
 - **Planning aids** – templates (drag & drop), copy/paste, multi-selection, planned moves (current vs. target), open points, validation, undo/redo.
 - **Categories and colours** – own categories and device types, colour presets, sidebar order by drag & drop; light design and three dark variants; collapsible sidebars.
+- **Power and network** – several power circuits per rack, several power supplies per device (load normal and on failure of a circuit), network interfaces with port kinds (e.g. MoIP Amber/Blue, management, KVM) and form factors RJ45/SFP/QSFP.
 - **Excel import** – reads rack layout sheets (one column block per rack, one row per unit) with an import assistant for anything it cannot interpret.
 - **Excel export** – rack layout, device list, racks, connections, ports, open points; plus hidden project data for lossless re-import. Layout, colours, sheets, columns, rear side, page setup and file name are configurable per project (menu ⋮ → Einstellungen).
 - **Print** – rack sheets via the browser's print dialog (PDF).

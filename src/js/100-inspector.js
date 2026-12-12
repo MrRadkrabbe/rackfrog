@@ -157,6 +157,7 @@ function inspRack(r) {
     <datalist id="dlW"><option value="60"><option value="80"><option value="100"></datalist><datalist id="dlD"><option value="100"><option value="120"></datalist>
     ${fld('Höhe ändern', `<div class="seg full"><button data-hm="bottom" class="${UI.heightMode === 'bottom' ? 'on' : ''}">HE unten anfügen/entfernen</button><button data-hm="top" class="${UI.heightMode === 'top' ? 'on' : ''}">oben</button></div>`)}
     ${fld('Grenzwert Klima/Elektro (W)', inp('maxW', r.maxW, 'number', 'min="0" step="100"'))}
+    ${circuitEditor(r)}
     ${fld(
       'Position',
       `<div class="inline"><select data-move="row" style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px">${Object.entries(
@@ -300,9 +301,11 @@ function inspItem(r, it) {
         ? `<h4>Leistungsaufnahme</h4>
     <div class="grid2">${fld('Elektro (W)', inp('elec', it.elec, 'number', 'min="0" step="1" placeholder="?"'))}${fld('Klima (W)', inp('klima', it.klimaAuto ? (kl == null ? '' : Math.round(kl * 10) / 10) : it.klima, 'number', `min="0" step="1" ${it.klimaAuto ? 'disabled' : ''}`))}</div>
     ${tog('klimaAuto', it.klimaAuto, `Klima automatisch = ${S.settings.klimaFactor.toLocaleString('de-DE')} × Elektro`)}
-    ${fld('Wertquelle', sel('src', it.src, SRC))}`
+    ${fld('Wertquelle', sel('src', it.src, SRC))}
+    ${it.card ? '' : psuEditor(it, r)}`
         : ''
     }
+    ${it.cat !== 'patch' && it.cat !== 'cable' && it.cat !== 'blank' && !it.frame ? `<h4>Netzwerkschnittstellen</h4>${nicEditor(it)}` : ''}
     ${todoBlock(r.id, it.id)}
     <h4>Sonstiges</h4>
     ${fld('Farbe', `<div class="inline" style="align-items:flex-start">${colorField(c, 'data-k="color"', 'width:44px;height:32px;padding:2px;background:var(--panel);border:1px solid var(--line);border-radius:7px')}<button class="btn ghost" data-act="resetColor">Standard</button></div>`)}
@@ -893,6 +896,75 @@ function actions(act, s, b) {
         renderAll();
       });
       break;
+    case 'addCirc': {
+      commit();
+      const cs = materializeCircuits(s.rack);
+      const used = new Set(cs.map((c) => c.name));
+      const name = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find((x) => !used.has(x)) || 'K' + (cs.length + 1);
+      cs.push({ id: 'c_' + uid(), name, maxW: cs[0].maxW ?? s.rack.maxW, src: '' });
+      renderAll();
+      break;
+    }
+    case 'delCirc': {
+      const cs = materializeCircuits(s.rack);
+      const c = cs[+b.dataset.i];
+      if (!c || cs.length < 2) break;
+      const n = s.rack.items.filter((it) => (it.psus || []).some((p) => p.c === c.id)).length;
+      if (
+        n &&
+        !confirm(
+          `Kreis ${c.name} versorgt ${n} Gerät(e). Diese Netzteile hängen danach am ersten verbleibenden Kreis. Entfernen?`,
+        )
+      )
+        break;
+      commit();
+      cs.splice(+b.dataset.i, 1);
+      for (const it of s.rack.items)
+        if (it.psus) it.psus = it.psus.map((p) => (p.c === c.id ? { ...p, c: cs[0].id } : p));
+      if (cs.length === 1 && cs[0].id === 'A' && !cs[0].src && cs[0].name === 'A') {
+        s.rack.maxW = cs[0].maxW ?? s.rack.maxW;
+        delete s.rack.circuits; // back to the plain single circuit
+      }
+      renderAll();
+      break;
+    }
+    case 'addPsu': {
+      commit();
+      const cs = circuitsOf(s.rack);
+      const ps = psusOf(s.item, s.rack).map((p) => ({ ...p }));
+      // next supply on the next circuit not used yet (A, B, …), else round robin
+      const free = cs.find((c) => !ps.some((p) => p.c === c.id)) || cs[ps.length % cs.length];
+      ps.push({ c: free.id });
+      s.item.psus = ps;
+      renderAll();
+      break;
+    }
+    case 'delPsu': {
+      const ps = psusOf(s.item, s.rack).map((p) => ({ ...p }));
+      if (ps.length < 2) break;
+      commit();
+      ps.splice(+b.dataset.i, 1);
+      s.item.psus = ps;
+      renderAll();
+      break;
+    }
+    case 'addNic': {
+      commit();
+      const last = (s.item.nics || []).at(-1);
+      s.item.nics = [
+        ...(s.item.nics || []),
+        { n: 1, form: last?.form || 'RJ45', kind: last?.kind || 'mgmt' },
+      ];
+      renderAll();
+      break;
+    }
+    case 'delNic':
+      commit();
+      s.item.nics = (s.item.nics || []).filter((_, i) => i !== +b.dataset.i);
+      renderAll();
+      break;
+    case 'nicView':
+      break;
     case 'resetColor':
       commit();
       s.item.color = '';
@@ -1165,3 +1237,120 @@ function moveRackToRow(rackId, rowId, beforeId) {
   if (i >= 0) rw.rackIds.splice(i, 0, rackId);
   else rw.rackIds.push(rackId);
 }
+
+/* ---------- Power circuits, power supplies and network interfaces in the inspector ---------- */
+/** Circuit list of a rack (name, limit, protection / source). */
+function circuitEditor(r) {
+  const cs = circuitsOf(r);
+  return `<h4>Stromkreise</h4>${cs
+    .map(
+      (c, i) =>
+        `<div class="circrow"><span class="cdot" style="background:${circColor(r, c.id)}"></span><input data-circf="name" data-ci="${i}" value="${esc(c.name)}" placeholder="Name"><input data-circf="maxW" data-ci="${i}" type="number" min="0" step="100" value="${c.maxW ?? ''}" placeholder="W" title="Grenzwert in W"><input data-circf="src" data-ci="${i}" value="${esc(c.src || '')}" placeholder="Absicherung / Herkunft"><button class="minibtn" data-act="delCirc" data-i="${i}" ${cs.length > 1 ? '' : 'disabled'} title="Kreis entfernen">${ic('x', 'i', 'width:13px;height:13px')}</button></div>`,
+    )
+    .join('')}<button class="btn ghost" data-act="addCirc">${ic('plus')}Stromkreis</button>
+    ${cs.length > 1 ? '<div class="minihint">Geprüft wird die Last bei Ausfall eines anderen Kreises gegen den Grenzwert des Kreises.</div>' : ''}`;
+}
+/** Power supplies of a device with their circuit. */
+function psuEditor(it, r) {
+  const cs = circuitsOf(r),
+    ps = psusOf(it, r);
+  const per = it.elec != null ? fmtW(it.elec / ps.length) : '? W';
+  return `<h4 style="margin-top:12px">Netzteile</h4>${ps
+    .map(
+      (p, i) =>
+        `<div class="psurow"><span>NT ${i + 1}</span><span class="inline" style="gap:6px"><span class="cdot" style="background:${circColor(r, p.c)}"></span><select data-psu="${i}" style="flex:1">${cs.map((c) => `<option value="${esc(c.id)}" ${c.id === p.c ? 'selected' : ''}>Kreis ${esc(c.name)}</option>`).join('')}</select></span><span class="inline" style="gap:4px"><span class="wctx" style="margin:0">${per}</span><button class="minibtn" data-act="delPsu" data-i="${i}" ${ps.length > 1 ? '' : 'disabled'} title="Netzteil entfernen">${ic('x', 'i', 'width:13px;height:13px')}</button></span></div>`,
+    )
+    .join('')}<button class="btn ghost" data-act="addPsu">${ic('plus')}Netzteil</button>
+    ${ps.length > 1 && it.elec != null ? `<div class="minihint">Bei Ausfall eines Kreises tragen die übrigen Netzteile die volle Last (${fmtW(it.elec)}).</div>` : ''}`;
+}
+/** Interface list of a device plus its front view (double click enlarges). */
+function nicEditor(it) {
+  const forms = Object.keys(PORT_FORMS);
+  const kinds = portKinds();
+  return `${nicsOf(it).length ? `<div class="nicview" data-act="nicView" title="Doppelklick: groß anzeigen">${nicSvg(it)}</div>` : ''}${(
+    it.nics || []
+  )
+    .map(
+      (x, i) =>
+        `<div class="nicrow"><input type="number" min="0" max="128" data-nic="${i}" data-nf="n" value="${x.n ?? ''}" title="Anzahl"><select data-nic="${i}" data-nf="form">${forms.map((f) => `<option ${f === x.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-nic="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === x.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}<option value="__newkind">＋ Neue Art …</option></select><button class="minibtn" data-act="delNic" data-i="${i}" title="Zeile entfernen">${ic('x', 'i', 'width:13px;height:13px')}</button></div>`,
+    )
+    .join('')}<button class="btn ghost" data-act="addNic">${ic('plus')}Schnittstelle</button>`;
+}
+/** Dialog for a new port kind; calls back with its id. */
+function newPortKindDialog(done) {
+  const bg = modal(
+    'Neue Port-Art',
+    `<div class="grid2">${fld('Name', '<input id="pkName" placeholder="z. B. ST 2110 Red">')}${fld('Farbe', colorField('#2fb3a3', 'id="pkColor"'))}</div><div class="wctx">Eigene Port-Arten gelten für alle Projekte und lassen sich unter Einstellungen → Kategorien bearbeiten.</div>`,
+    [
+      { label: 'Abbrechen' },
+      {
+        label: 'Anlegen',
+        primary: true,
+        fn: (bg) => {
+          const name = bg.querySelector('#pkName').value.trim();
+          if (!name) {
+            toast('Bitte einen Namen eingeben', 'err');
+            return false;
+          }
+          const ex = portKinds().find((k) => k.name.toLowerCase() === name.toLowerCase());
+          const id = ex ? ex.id : 'pk_' + uid();
+          if (!ex) LIB.portKinds.push({ id, name, color: bg.querySelector('#pkColor').value });
+          saveLib();
+          done(id);
+        },
+      },
+    ],
+  );
+  setTimeout(() => bg.querySelector('#pkName').focus(), 30);
+}
+$('#inspector').addEventListener('input', (e) => {
+  const t = e.target;
+  const s0 = resolveSel();
+  if (t.dataset.circf && s0?.rack && !s0.item) {
+    const r = s0.rack;
+    const c = materializeCircuits(r)[+t.dataset.ci];
+    if (!c) return;
+    if (t.dataset.circf === 'maxW') c.maxW = t.value === '' ? null : Math.max(0, +t.value);
+    else c[t.dataset.circf] = t.value;
+    renderMainSoon();
+  } else if (t.dataset.nic && s0?.item && t.dataset.nf === 'n') {
+    const x = s0.item.nics?.[+t.dataset.nic];
+    if (x) x.n = Math.max(0, Math.min(128, Math.round(+t.value || 0)));
+    renderMainSoon();
+  }
+});
+$('#inspector').addEventListener('change', (e) => {
+  const t = e.target;
+  const s0 = resolveSel();
+  if (t.dataset.psu && s0?.item) {
+    const it = s0.item;
+    it.psus = psusOf(it, s0.rack).map((p) => ({ ...p }));
+    it.psus[+t.dataset.psu].c = t.value;
+    flushSnap();
+    renderAll();
+  } else if (t.dataset.nic && s0?.item && t.dataset.nf !== 'n') {
+    const x = s0.item.nics?.[+t.dataset.nic];
+    if (!x) return;
+    if (t.value === '__newkind') {
+      t.value = x.kind;
+      snap = null;
+      newPortKindDialog((id) => {
+        commit();
+        x.kind = id;
+        renderAll();
+      });
+      return;
+    }
+    x[t.dataset.nf] = t.value;
+    flushSnap();
+    renderAll();
+  } else if (t.dataset.nic || t.dataset.circf) {
+    flushSnap();
+    renderAll();
+  }
+});
+$('#inspector').addEventListener('dblclick', (e) => {
+  if (!e.target.closest('[data-act=nicView]')) return;
+  const s0 = resolveSel();
+  if (s0?.item) openNicView(s0.item.id);
+});

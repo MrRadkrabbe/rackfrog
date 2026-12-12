@@ -436,6 +436,21 @@ function checks() {
         rack: r.id,
         t: `${r.name}: Klimalast ${fmtW(st.k)} über Grenzwert ${fmtW(r.maxW)}`,
       });
+    // power circuits: the load on failure of another circuit must stay below the circuit's limit
+    if (multiCirc(r))
+      for (const x of circuitStats(r))
+        if (x.c.maxW && x.worst > x.c.maxW)
+          W.push({
+            lvl: 'bad',
+            rack: r.id,
+            t: `${r.name}: Kreis ${x.c.name} trägt bei Ausfall eines anderen Kreises ${fmtW(x.worst)} – über Grenzwert ${fmtW(x.c.maxW)}`,
+          });
+        else if (x.c.maxW && x.worst > x.c.maxW * 0.85)
+          W.push({
+            lvl: 'warn',
+            rack: r.id,
+            t: `${r.name}: Kreis ${x.c.name} bei Ausfall ${fmtW(x.worst)} – über 85 % des Grenzwerts`,
+          });
     for (const it of r.items) {
       if (it.u < 1 || it.u + it.h - 1 > r.height)
         W.push({

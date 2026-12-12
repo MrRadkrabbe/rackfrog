@@ -1744,3 +1744,161 @@
   margin: 0;
   color: var(--text2);
 }
+
+/* v0.7: patch detail view drag & drop */
+.pvsvg [data-slot] {
+  cursor: grab;
+}
+.pvdragging,
+.pvdragging .pvsvg [data-slot] {
+  cursor: grabbing;
+}
+.pvsvg .dropslot > rect:first-child {
+  stroke: #ffd24a !important;
+  stroke-width: 1.2 !important;
+}
+
+/* v0.7: power circuits and network interfaces */
+.meter.circ {
+  cursor: pointer;
+  border-radius: 6px;
+}
+.meter.circ:hover,
+.meter.circ.on {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.meter.circ .bar {
+  position: relative;
+}
+.meter.circ .bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.meter .cdot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.circleg {
+  font-size: 10px;
+  color: var(--text3);
+  text-align: right;
+  margin-top: -4px;
+}
+.dev .psud {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 1;
+  flex: none;
+}
+.dev .psud i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+}
+.dev.circdim {
+  opacity: 0.22;
+  filter: grayscale(0.7);
+}
+.dev .nics {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  z-index: 1;
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+}
+.dev .nicg {
+  display: flex;
+  gap: 1.5px;
+}
+.dev .nic {
+  display: block;
+  height: 5px;
+  width: 4px;
+  background: #0d0e10;
+  border: 1px solid var(--c);
+  border-radius: 1px;
+}
+.dev .nic.s {
+  width: 5px;
+  height: 4px;
+}
+.dev .nic.q {
+  width: 7px;
+  height: 4px;
+}
+.dev .nicg b {
+  font-size: 9.5px;
+  line-height: 1;
+  margin-left: 2px;
+  font-weight: 700;
+}
+.dev.half .nics,
+.dev.T1 .nics,
+.dev.T2 .nics,
+.dev.T3 .nics {
+  display: none;
+}
+.nicbig {
+  overflow: auto;
+  max-width: 100%;
+}
+.nicsvg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+.nicview {
+  cursor: zoom-in;
+  margin: 6px 0 10px;
+}
+.psurow,
+.nicrow,
+.circrow {
+  display: grid;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.psurow {
+  grid-template-columns: 38px 1fr auto;
+}
+.nicrow {
+  grid-template-columns: 52px 1fr 1.3fr auto;
+}
+.circrow {
+  grid-template-columns: 12px 46px 70px 1fr auto;
+}
+.psurow select,
+.nicrow select,
+.nicrow input,
+.circrow input {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 6px;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.circrow .cdot,
+.psurow .cdot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.minihint {
+  font-size: 11px;
+  color: var(--text3);
+  margin: -2px 0 8px;
+}

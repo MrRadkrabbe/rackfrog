@@ -26,8 +26,12 @@ function modal(title, body, buttons, wide) {
   bg.className = 'modal-bg';
   bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}"><div class="modal-h"><h3>${title}</h3><button class="btn ghost icon" data-x>${ic('x')}</button></div><div class="modal-b">${body}</div><div class="modal-f">${buttons.map((b, i) => `<button class="btn ${b.primary ? 'primary' : ''}" data-b="${i}">${b.label}</button>`).join('')}</div></div>`;
   document.body.appendChild(bg);
+  // close on the backdrop only if the press also started there: selecting text in a field and
+  // releasing the mouse outside the dialog must not close it
+  let downOnBg = false;
+  bg.addEventListener('mousedown', (e) => (downOnBg = e.target === bg));
   bg.addEventListener('click', (e) => {
-    if (e.target === bg || e.target.closest('[data-x]')) closeModal();
+    if ((e.target === bg && downOnBg) || e.target.closest('[data-x]')) closeModal();
     const b = e.target.closest('[data-b]');
     if (b) {
       const r = buttons[+b.dataset.b].fn?.(bg);
@@ -61,6 +65,7 @@ function tplEditor(t) {
     <div class="grid2">${fld('Seitenleisten-Kategorie', sel('group', x.group || '', grpOpts))}${fld('Farbe', colorField(itemColor(x), 'data-k="color"'))}</div>
     <div data-sec="vendor"><h4 class="sech">Hersteller</h4><div class="grid2">${fld('Hersteller', sel('vendor', x.vendor || '', venOpts))}<div data-sec="active">${fld('Gerätetyp', sel('devtype', x.devtype || guessType(x) || 'other', DEVTYPES))}</div></div></div>
     <div class="grid2">${fld('Icon', `<input type="hidden" data-k="icon" value="${esc(x.icon || '')}"><button type="button" class="btn ghost iconbtn" id="tplIcon">${ic(devIcon(x))}<span>${x.icon ? 'Eigenes Icon' : 'Automatisch'}</span></button>`)}<div></div></div>
+    <div data-sec="nics"><h4 class="sech">Netzwerkschnittstellen</h4><div id="tplNics"></div></div>
     <div data-sec="power"><h4 class="sech">Leistungsaufnahme</h4><div class="grid3">${fld('Elektro (W)', inp('elec', x.elec, 'number'))}${fld('Klima (W, leer = automatisch)', inp('klima', x.klimaAuto ? '' : x.klima, 'number'))}${fld('Wertquelle', sel('src', x.src, SRC))}</div>
       <div data-sec="active" class="grid2">${fld('Luftstrom', sel('airflow', x.airflow === 'none' ? 'f2b' : x.airflow, AIRFLOW))}<div></div></div></div>
     <div data-sec="patch"><h4 class="sech">Patchfeld</h4><div class="grid2">${fld('Bauart', sel('panel', x.panel || 'block', { block: panelName('block') + ' (6er-Blöcke)', generic: panelName('generic'), breakout: panelName('breakout') }))}${fld('Medium', sel('media', x.media, arrOpts(MEDIA)))}</div>
@@ -85,6 +90,7 @@ function tplEditor(t) {
           x.half = g('half').value || null;
           x.group = g('group').value;
           x.icon = g('icon').value;
+          x.nics = tnics.filter((n) => +n.n > 0);
           const isP = x.cat === 'patch',
             pow = !['patch', 'cable', 'blank'].includes(x.cat),
             act = ACTIVE.has(x.cat);
@@ -147,6 +153,39 @@ function tplEditor(t) {
     ],
     true,
   );
+  // network interfaces of the template (same rows as in the inspector)
+  let tnics = clone(x.nics || []);
+  const drawNics = () => {
+    const forms = Object.keys(PORT_FORMS),
+      kinds = portKinds();
+    bg.querySelector('#tplNics').innerHTML =
+      tnics
+        .map(
+          (n, i) =>
+            `<div class="nicrow"><input type="number" min="0" max="128" data-tn="${i}" data-nf="n" value="${n.n}"><select data-tn="${i}" data-nf="form">${forms.map((f) => `<option ${f === n.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-tn="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === n.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select><button type="button" class="minibtn" data-tndel="${i}">${ic('x', 'i', 'width:13px;height:13px')}</button></div>`,
+        )
+        .join('') + `<button type="button" class="btn ghost" data-tnadd>${ic('plus')}Schnittstelle</button>`;
+  };
+  drawNics();
+  const nicBox = bg.querySelector('#tplNics');
+  nicBox.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t.dataset.tn) return;
+    const n = tnics[+t.dataset.tn];
+    n[t.dataset.nf] = t.dataset.nf === 'n' ? Math.max(0, Math.min(128, Math.round(+t.value || 0))) : t.value;
+  });
+  nicBox.addEventListener('click', (e) => {
+    if (e.target.closest('[data-tnadd]')) {
+      const last = tnics.at(-1);
+      tnics.push({ n: 1, form: last?.form || 'RJ45', kind: last?.kind || 'mgmt' });
+      drawNics();
+    }
+    const d = e.target.closest('[data-tndel]');
+    if (d) {
+      tnics.splice(+d.dataset.tndel, 1);
+      drawNics();
+    }
+  });
   bg.querySelector('#tplIcon').onclick = (e) => {
     const hid = bg.querySelector('[data-k=icon]'),
       btn = e.currentTarget;
@@ -170,6 +209,7 @@ function tplEditor(t) {
     show('[data-sec=patch]', c === 'patch');
     show('[data-sec=power]', !['patch', 'cable', 'blank'].includes(c));
     show('[data-sec=vendor]', !['cable', 'blank'].includes(c));
+    show('[data-sec=nics]', !['patch', 'cable', 'blank'].includes(c));
     show('[data-sec=active]', ACTIVE.has(c));
     ['block', 'breakout', 'generic'].forEach((k) => show(`[data-pan=${k}]`, pan === k));
     const cc = form.querySelector('[data-k=color]');

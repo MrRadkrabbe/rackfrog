@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7.0
+- **Fix:** dialogs closed when a text selection was released outside the dialog (e.g. while editing a
+  template). They now close only when the click starts and ends on the backdrop.
+- **Patch panel detail view:** drag a segment / block onto another place to move it (blocks and cassettes swap
+  their places, generic segments are re-ordered), Alt + ← → moves by keyboard, Delete empties fixed places or
+  removes generic segments. The bar has the internal/external switch with room and rack, and a medium per
+  segment.
+- **Medium per segment:** each segment may override the panel's medium; port colours follow it, the device
+  list in Excel lists all media of a panel.
+- **Power circuits:** racks can have several circuits (name, limit, protection / source); default stays one
+  circuit "A". Devices can have several power supplies, each on a circuit; default stays one supply. Load is
+  shared evenly; on failure of a circuit the remaining supplies carry the full load. The rack shows one meter
+  per circuit (normal / on failure), devices show a dot per supply, a click on a circuit highlights its
+  devices. Overload on failure is reported as a problem.
+- **Network interfaces:** rows of *count × form factor × kind* (RJ45, SFP, SFP+, SFP28, QSFP+, QSFP28,
+  QSFP-DD; kinds MoIP Amber, MoIP Blue, Management, KVM and own kinds with colour). Shown as a compact port
+  strip on the device, as a front view with the kind above each group in the inspector (double click
+  enlarges). Templates carry interfaces too.
+- **Excel:** option "Elektro: Gesamtlast | je Stromkreis eine Spalte" for the device list and the rack sheet
+  (normal / on failure / limit per circuit); new columns Medium, Netzteile and Schnittstellen in the device list.
+
 ## 0.6.1
 - **License changed to the Mozilla Public License 2.0** (MPL-2.0). Every source file carries the MPL notice.
 - Menu ⋮ → "Über Rackfrog / Lizenzen": version, license, disclaimer and the full license texts of Rackfrog and

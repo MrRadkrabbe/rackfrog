@@ -69,7 +69,7 @@ const DEVTYPES_DEF = { ...DEVTYPES };
  * cats:     { key: { label, color } }   changed names/colours of base categories
  * order:    [key]                       sidebar order: base keys, "u:<id>" for own categories, "cards"
  */
-let LIB = { presets: [], devtypes: [], cats: {}, order: [] };
+let LIB = { presets: [], devtypes: [], cats: {}, order: [], portKinds: [] };
 
 /** Applies the library to the base categories and the device type list. */
 function applyLib() {
@@ -103,6 +103,13 @@ function normLib(l) {
       .map((d) => ({ id: String(d.id), name: String(d.name), icon: d.icon ? String(d.icon) : '' })),
     cats: l.cats && typeof l.cats === 'object' ? l.cats : {},
     order: Array.isArray(l.order) ? l.order.map(String) : [],
+    portKinds: (Array.isArray(l.portKinds) ? l.portKinds : [])
+      .filter((k) => k && k.id && k.name)
+      .map((k) => ({
+        id: String(k.id),
+        name: String(k.name),
+        color: /^#[0-9a-f]{6}$/i.test(k.color) ? k.color : '#7d828c',
+      })),
   };
 }
 /** Merges a library from a backup or project file: adds missing presets, device types and categories. */
@@ -121,6 +128,11 @@ function absorbLib(l) {
       n++;
     }
   for (const k in l.cats) if (!LIB.cats[k] && CATS_DEF[k]) LIB.cats[k] = l.cats[k];
+  for (const k of l.portKinds)
+    if (!LIB.portKinds.some((x) => x.id === k.id)) {
+      LIB.portKinds.push(k);
+      n++;
+    }
   if (!LIB.order.length) LIB.order = l.order;
   applyLib();
   return n;

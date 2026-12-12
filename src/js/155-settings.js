@@ -106,6 +106,7 @@ function renderSettings() {
         ${sRow('Einfärbung', sSel('x:colorBy', o.colorBy, { row: 'nach Reihe', rack: 'nach Gestell', func: 'nach Funktion', cat: 'nach Kategorie', status: 'nach Status', none: 'keine Farbe' }))}
         ${sRow('Intensität', sSeg('x:intensity', o.intensity, { strong: 'Kräftig', subtle: 'Dezent' }))}
         ${sRow('Gestell-Layout', sSeg('x:layout', o.layout || 'narrow', { narrow: 'Schmal mit Umbruch', wide: 'Breit ohne Umbruch' }), 'Breit: Spalten so breit wie der längste Text, alle Gestelle gleich breit, jede HE eine Zeile hoch – weniger Scrollen auf breiten Bildschirmen. Notizen brechen nach ca. 60 Zeichen um; nur deren Zeile wird dann höher.')}
+        ${sRow('Elektro in Geräteliste und Gestellen', sSeg('x:power', o.power || 'total', { total: 'Gesamtlast', circuits: 'Je Stromkreis eine Spalte' }), 'Je Kreis: Anteil jedes Geräts pro Kreis (gleichmäßig auf seine Netzteile verteilt) und je Gestell Last normal / bei Ausfall / Grenzwert. Das Blatt Gestellplanung zeigt weiter die Gesamtlast.')}
         ${sRow('Innenabstand oben/unten', sSeg('x:padding', o.padding, { subtle: 'Dezent', clear: 'Deutlich' }), 'Zeilen werden so hoch, dass alle Texte vollständig lesbar sind; alle HE einer Reihe gleich hoch.')}
         <label class="setlbl">Spaltenbreiten (Zeichen)</label>
         <div class="grid3">${sRow('Name', sNum('x:colW.name', o.colW.name, 'min="8" max="120" step="1"'))}${sRow('Typ / Patchfeld', sNum('x:colW.type', o.colW.type, 'min="8" max="120" step="1"'))}${sRow('Ziele / Notiz', sNum('x:colW.note', o.colW.note, 'min="8" max="120" step="1"'))}</div>
@@ -248,6 +249,17 @@ function catsSettingsHtml() {
     <section><h4>Gerätetypen</h4><label class="setlbl">Mitgeliefert</label><div class="dtchips">${builtIn}</div>
       <label class="setlbl">Eigene</label>${own || '<div class="wctx" style="margin-bottom:8px">Noch keine eigenen Gerätetypen.</div>'}
       <div class="dtrow" style="margin-top:8px"><input type="text" id="dtNew" placeholder="Neuer Gerätetyp …"><button type="button" class="btn" data-cact="dtadd">${ic('plus')}Hinzufügen</button></div>
+      <h4 style="margin-top:18px">Port-Arten (Netzwerkschnittstellen)</h4><label class="setlbl">Mitgeliefert</label>
+      <div class="dtchips">${PORT_KINDS_DEF.map((k) => `<span style="border-color:${k.color};color:${k.color}">${esc(k.name)}</span>`).join('')}</div>
+      <label class="setlbl">Eigene</label>${
+        LIB.portKinds
+          .map(
+            (k) =>
+              `<div class="dtrow ico" data-pk="${esc(k.id)}"><input type="color" data-pkf="color" value="${k.color}" style="width:38px;height:30px;padding:2px;background:var(--panel);border:1px solid var(--line);border-radius:6px"><input type="text" data-pkf="name" value="${esc(k.name)}"><button type="button" class="btn ghost" data-cact="pkdel" title="Port-Art löschen">${ic('trash')}</button></div>`,
+          )
+          .join('') || '<div class="wctx" style="margin-bottom:8px">Noch keine eigenen Port-Arten.</div>'
+      }
+      <div class="dtrow" style="margin-top:8px"><input type="text" id="pkNew" placeholder="Neue Port-Art, z. B. ST 2110 Red"><button type="button" class="btn" data-cact="pkadd">${ic('plus')}Hinzufügen</button></div>
     </section></div>`;
 }
 /** Redraws everything that shows category names or colours. */
@@ -305,6 +317,30 @@ function catsClick(e) {
     }
     addDevtype(f.value);
     catsChanged();
+  } else if (a === 'pkadd') {
+    const f = $('#pkNew');
+    const name = f && f.value.trim();
+    if (!name) {
+      toast('Bitte einen Namen eingeben', 'err');
+      return true;
+    }
+    if (!portKinds().some((k) => k.name.toLowerCase() === name.toLowerCase()))
+      LIB.portKinds.push({
+        id: 'pk_' + uid(),
+        name,
+        color: CIRC_COLORS[LIB.portKinds.length % CIRC_COLORS.length],
+      });
+    catsChanged();
+  } else if (a === 'pkdel') {
+    const id = b.closest('[data-pk]').dataset.pk;
+    const k = LIB.portKinds.find((x) => x.id === id);
+    if (
+      !k ||
+      !confirm(`Port-Art „${k.name}“ löschen? Schnittstellen dieser Art werden grau ohne Funktion angezeigt.`)
+    )
+      return true;
+    LIB.portKinds = LIB.portKinds.filter((x) => x !== k);
+    catsChanged();
   } else if (a === 'dticon') {
     const d = LIB.devtypes.find((x) => x.id === b.closest('[data-dt]').dataset.dt);
     if (d)
@@ -345,6 +381,18 @@ function catsInput(e) {
   const t = e.target;
   if (t.id === 'dtNew') {
     if (e.type === 'change' && t.value.trim()) $('[data-cact=dtadd]')?.click();
+    return true;
+  }
+  if (t.id === 'pkNew') {
+    if (e.type === 'change' && t.value.trim()) $('[data-cact=pkadd]')?.click();
+    return true;
+  }
+  if (t.dataset.pkf) {
+    const k = LIB.portKinds.find((x) => x.id === t.closest('[data-pk]').dataset.pk);
+    if (k && t.value.trim()) {
+      k[t.dataset.pkf] = t.value.trim();
+      catsChanged();
+    }
     return true;
   }
   if (t.dataset.dtf) {

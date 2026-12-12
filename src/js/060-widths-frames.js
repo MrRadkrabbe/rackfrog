@@ -121,7 +121,8 @@ function inspFrame(it) {
     <div class="statline"><span>Karten (${cards.length})</span><b>${fmtW(ce)}</b></div>
     <div class="statline"><span>Gesamt Elektro</span><b>${it.elec != null ? fmtW(it.elec) : '?'}</b></div>
     <div class="statline"><span>Gesamt Klima</span><b>${klimaOf(it) != null ? fmtW(klimaOf(it)) : '?'}</b></div>
-    ${fld('Wertquelle', sel('src', it.src, SRC))}`;
+    ${fld('Wertquelle', sel('src', it.src, SRC))}
+    ${psuEditor(it, findItem(it.id)?.rack || { maxW: 0 })}`;
 }
 /** Inspector for one card. */
 function inspCard(r, fr, c, k) {

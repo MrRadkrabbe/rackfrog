@@ -73,6 +73,17 @@ $('#main').addEventListener('click', (e) => {
     }
     LASTCLK = { id: 'R' + rid, t: now };
   }
+  const cm = t.closest('[data-circ]');
+  if (cm) {
+    // click on a circuit meter: highlight all devices fed by it (click again to end)
+    const h = UI.circHl;
+    UI.circHl =
+      h && h.rack === cm.dataset.crack && h.id === cm.dataset.circ
+        ? null
+        : { rack: cm.dataset.crack, id: cm.dataset.circ };
+    renderMain();
+    return;
+  }
   if (t.closest('[data-ghosts]')) {
     UI.hideGhosts = !UI.hideGhosts;
     renderMain();

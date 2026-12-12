@@ -102,6 +102,21 @@ function renderRack(r, opts = {}) {
   const col = (p) => (p >= 100 ? 'var(--bad)' : p > 85 ? 'var(--warn)' : 'var(--accent)');
   const todos = S.todos.filter((t) => !t.done && t.rack === r.id).length;
   const unpl = ph === 'ziel' ? zielMap()[r.id]?.unplaced.length || 0 : 0;
+  // power circuits: one meter per circuit (dark = normal load, light up to the load on failure of another circuit)
+  const circ = multiCirc(r) ? circuitStats(r, ph) : null;
+  const circOver = circ && circ.some((x) => x.c.maxW && x.worst > x.c.maxW);
+  const circMeters = circ
+    ? circ
+        .map((x) => {
+          const mx = x.c.maxW || r.maxW || 1,
+            col = circColor(r, x.c.id);
+          const pN = Math.min(100, (x.normal / mx) * 100),
+            pW = Math.min(100, (x.worst / mx) * 100);
+          const on = UI.circHl && UI.circHl.rack === r.id && UI.circHl.id === x.c.id;
+          return `<div class="meter circ ${on ? 'on' : ''}" data-circ="${esc(x.c.id)}" data-crack="${r.id}" title="Kreis ${esc(x.c.name)}${x.c.src ? ' · ' + esc(x.c.src) : ''}: normal ${fmtW(x.normal)}, bei Ausfall eines anderen Kreises ${fmtW(x.worst)} von ${fmtW(mx)} – klicken hebt die Geräte hervor"><span><i class="cdot" style="background:${col}"></i>${esc(x.c.name)}</span><span class="bar"><i style="width:${pW}%;background:${x.worst > mx ? 'var(--bad)' : col};opacity:.38"></i><i style="width:${pN}%;background:${x.normal > mx ? 'var(--bad)' : col}"></i></span><b>${fmtKW(x.normal)} / ${fmtKW(x.worst)}</b></div>`;
+        })
+        .join('')
+    : '';
   const portChips =
     Object.entries(st.ports)
       .map(([c, n]) => `<span class="chip">${n}× ${esc(c.replace(' Duplex', '-D'))}</span>`)
@@ -110,13 +125,17 @@ function renderRack(r, opts = {}) {
     <div class="rack-h" draggable="${!opts.print}" data-act="selRack">
       <div class="nm">${ic('rack', 'i', 'width:15px;height:15px;color:var(--text3)')}${esc(r.name)}</div>
       <div class="fn">${esc(r.func || '—')}</div>
-      <div class="dims"><span class="chip">${r.width}×${r.depth} cm</span><span class="chip">${r.height} HE</span>${CONFL && CONFL[r.id] ? `<span class="chip bad cl" data-rconf="${r.id}" title="Konflikte anzeigen">${ic('link', 'i', 'width:11px;height:11px;vertical-align:-1px')} ${CONFL[r.id]} Gegenstelle${CONFL[r.id] > 1 ? 'n' : ''}</span>` : ''}${st.unknown ? `<span class="chip warn cl" data-rconf="${r.id}">${st.unknown}× ? W</span>` : ''}${st.e > r.maxW ? `<span class="chip bad cl" data-rconf="${r.id}">Überlast</span>` : ''}${todos ? `<span class="chip warn cl" data-rconf="${r.id}">${todos} offen</span>` : ''}${unpl ? `<span class="chip bad">${unpl} Umzug ohne Platz</span>` : ''}</div>
+      <div class="dims"><span class="chip">${r.width}×${r.depth} cm</span><span class="chip">${r.height} HE</span>${CONFL && CONFL[r.id] ? `<span class="chip bad cl" data-rconf="${r.id}" title="Konflikte anzeigen">${ic('link', 'i', 'width:11px;height:11px;vertical-align:-1px')} ${CONFL[r.id]} Gegenstelle${CONFL[r.id] > 1 ? 'n' : ''}</span>` : ''}${st.unknown ? `<span class="chip warn cl" data-rconf="${r.id}">${st.unknown}× ? W</span>` : ''}${st.e > r.maxW || circOver ? `<span class="chip bad cl" data-rconf="${r.id}">Überlast</span>` : ''}${todos ? `<span class="chip warn cl" data-rconf="${r.id}">${todos} offen</span>` : ''}${unpl ? `<span class="chip bad">${unpl} Umzug ohne Platz</span>` : ''}</div>
     </div><div class="rack-b">`;
   for (const f of faces) h += renderElev(r, f, faces.length > 1, ph);
   h += renderPwr(r, ph);
   h += `</div><div class="rack-f">
       <div class="meter"><span>HE</span><span class="bar"><i style="width:${uP}%;background:${col(uP > 95 ? 90 : 0)}"></i></span><b>${st.used}/${r.height}</b></div>
-      <div class="meter"><span>${ic('bolt', 'i', 'width:11px;height:11px;vertical-align:-1px')} Elektro</span><span class="bar"><i style="width:${eP}%;background:${col((st.e / r.maxW) * 100)}"></i></span><b>${fmtW(st.e)}</b></div>
+      ${
+        circ
+          ? `<div class="meter"><span>${ic('bolt', 'i', 'width:11px;height:11px;vertical-align:-1px')} Elektro</span><span class="bar" style="visibility:hidden"></span><b>${fmtW(st.e)}</b></div>${circMeters}<div class="circleg">kW normal / bei Ausfall eines Kreises</div>`
+          : `<div class="meter"><span>${ic('bolt', 'i', 'width:11px;height:11px;vertical-align:-1px')} Elektro</span><span class="bar"><i style="width:${eP}%;background:${col((st.e / r.maxW) * 100)}"></i></span><b>${fmtW(st.e)}</b></div>`
+      }
       <div class="meter"><span>${ic('snow', 'i', 'width:11px;height:11px;vertical-align:-1px')} Klima</span><span class="bar"><i style="width:${kP}%;background:${st.k > r.maxW ? 'var(--bad)' : 'var(--cold)'}"></i></span><b>${fmtW(st.k)}</b></div>
       ${portChips ? `<div class="dims">${portChips}</div>` : ''}
     </div></div>`;
@@ -206,6 +225,13 @@ function patchHtml(it, face) {
   });
   return `<div class="pp${md}"><div class="dw">${g}</div></div>`;
 }
+/** True if a circuit of this rack is highlighted and the item has no supply on it (it is dimmed). */
+function circDim(r, it, mode) {
+  const h = UI.circHl;
+  if (!h || h.rack !== r.id || mode === 'ghost') return false;
+  if (it.elec == null || it.cat === 'blank' || it.cat === 'patch' || it.cat === 'cable') return true;
+  return !psusOf(it, r).some((p) => p.c === h.id);
+}
 /** Rack elevation (front or rear) with all items. */
 function renderElev(r, face, showLbl, ph) {
   const { chan } = rackPx(r);
@@ -243,14 +269,27 @@ function renderElev(r, face, showLbl, ph) {
       v.incoming ? 'incoming' : '',
       v.unsure ? 'unsure' : '',
       CUR_HL && CUR_HL.items.has(it.id) ? 'hlpanel' : '',
+      circDim(r, it, mode) ? 'circdim' : '',
     ].join(' ');
     const isPatch = it.cat === 'patch' && !half && (mode === 'solid' || mode === 'rear');
     const sub = it.cat === 'patch' ? (it.subShow === 'label' && it.type ? it.type : patchShort(it)) : it.type;
     let inner_ = `<div class="dtx"><div class="dn">${esc(it.name)}</div>${sub && it.cat !== 'cable' && (it.h > 1 || !isPatch || true) ? `<div class="dt">${esc(sub)}</div>` : ''}</div>`;
     if (isPatch) inner_ += patchHtml(it, mode === 'rear' ? 'rear' : 'front');
     else if (it.frame && mode === 'solid') inner_ += frameHtml(it, ph !== 'ziel');
+    else if (mode === 'solid' && nicsOf(it).length) inner_ += nicStrip(it);
     else if (mode === 'solid' && ACTIVE.has(it.cat) && it.status !== 'reserve')
       inner_ += `<div class="leds"><i></i><i class="${it.cat === 'network' ? 'b' : ''}"></i></div>`;
+    if (
+      mode === 'solid' &&
+      multiCirc(r) &&
+      it.elec != null &&
+      !it.card &&
+      it.cat !== 'blank' &&
+      it.cat !== 'patch'
+    )
+      inner_ += `<span class="psud" title="Netzteile: ${esc(psuText(it, r))}">${psusOf(it, r)
+        .map((p) => `<i style="background:${circColor(r, p.c)}"></i>`)
+        .join('')}</span>`;
     if (it.status === 'umzug' && !v.incoming && mode !== 'ghost')
       inner_ += `<span class="mv" title="Umzug geplant">→ ${esc(it.moveTo || '?')}</span>`;
     if (v.incoming && mode !== 'ghost')
