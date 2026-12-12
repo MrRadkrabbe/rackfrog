@@ -502,6 +502,105 @@ await test('v0.8: several projects – switch, keep and delete', async () => {
   await wait(300);
 });
 
+await test('v0.9: copy racks and furniture, also into another project', async () => {
+  const r = await page.evaluate(() => {
+    flushProject();
+    const srcId = CUR_PID;
+    const g = rackRoomRacks()[0];
+    g.circuits = [
+      { id: 'A', name: 'A', maxW: 3000, src: '' },
+      { id: 'cU', name: 'USV', maxW: 2000, src: '' },
+    ];
+    g.items.push(
+      normItem({
+        name: 'Copy-Server',
+        cat: 'device',
+        u: 45,
+        h: 1,
+        elec: 300,
+        psus: [{ c: 'A' }, { c: 'cU' }],
+      }),
+    );
+    const room = addRoom('func', 'Copy-Regie');
+    addFurniture(
+      room.id,
+      furnTemplates().find((t) => t.id === 'ft_ap'),
+    );
+    const furn = S.aisles.filter(isFurn).at(-1);
+    // same project: rack copy gets "(Kopie)"
+    setRoom(rackRoom(g).id);
+    UI.sel = { t: 'rack', id: g.id };
+    copySel(true);
+    pasteClip();
+    const kopie = rackRoomRacks().some((x) => x.name === g.name + ' (Kopie)');
+    // another project: device keeps both circuits, furniture gets its room
+    UI.msel = [];
+    UI.sel = { t: 'item', id: g.items.find((i) => i.name === 'Copy-Server').id };
+    copySel(true);
+    const dev = CLIP;
+    UI.sel = { t: 'aisle', id: furn.id };
+    copySel(true);
+    const fur = CLIP;
+    goStart();
+    S = blankProject();
+    beginNewProject();
+    S.name = 'Copy-Ziel';
+    const a = {
+      id: uid(),
+      name: 'Warmgang 1',
+      type: 'warm',
+      room: S.rooms[0].id,
+      rows: [{ id: uid(), name: 'Reihe 1', rackIds: [] }],
+    };
+    S.aisles.push(a);
+    a.rows[0].rackIds.push(mkRack(S, 'Gestell 01').id);
+    STARTED = false;
+    startDone();
+    CLIP = dev;
+    UI.sel = { t: 'rack', id: rackList()[0].id };
+    HOVER = null;
+    pasteClip();
+    const it = rackList()[0].items.find((i) => i.name === 'Copy-Server');
+    const circs = circuitsOf(rackList()[0])
+      .map((c) => c.name)
+      .join();
+    CLIP = fur;
+    pasteClip();
+    const fr = S.rooms.find((x) => x.name === 'Copy-Regie');
+    const out = {
+      kopie,
+      psus: it?.psus?.length,
+      circs,
+      froom: fr?.kind,
+      places: fr ? roomRacks(fr.id).length : 0,
+    };
+    const tmp = CUR_PID;
+    goStart();
+    PIDX.list = PIDX.list.filter((e) => e.id !== tmp);
+    localStorage.removeItem(projKey(tmp));
+    saveIdx();
+    openProject(srcId);
+    return out;
+  });
+  assert(r.kopie, 'same-project copy name');
+  assert(r.psus === 2 && r.circs === 'A,USV', 'circuits in other project ' + JSON.stringify(r));
+  assert(r.froom === 'func' && r.places > 0, 'furniture room ' + JSON.stringify(r));
+});
+
+await test('v0.9: rear devices move to the front when a place loses its rear side', async () => {
+  page.once('dialog', (d) => d.accept());
+  const r = await page.evaluate(() => {
+    const room = addRoom('func', 'Rear-Test');
+    const a = addFurniture(room.id, null);
+    const pl = addPlace(a, 'container');
+    pl.items.push(normItem({ name: 'Rear-Dev', cat: 'device', u: 2, h: 1, side: 'B', full: false }));
+    pl.form = 'wall';
+    offerRearToFront(pl);
+    return pl.items[0].side;
+  });
+  assert(r === 'F', 'moved to front: ' + r);
+});
+
 await test('no runtime errors', async () => {
   assert(errors.length === 0, errors.join('; '));
 });

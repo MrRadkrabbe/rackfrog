@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0 (Beta)
+- **Copy racks and furniture:** Ctrl+C / Ctrl+V now also works with a rack or a piece of furniture (with its
+  mounting places) selected. Copies keep their patch targets; inside the same project a rack copy is named
+  "… (Kopie)", a pasted piece of furniture gets the next free short code (AP2 …).
+- **Copy into another project:** the clipboard stays when another project is opened, so you can copy, switch
+  via the start page and paste. "In anderes Projekt kopieren …" (context menu of devices and racks, furniture
+  inspector) does this in one step: choose project (and target rack for devices), it opens and pastes. Missing
+  rooms are created, clashing rack names are renamed, devices with several supplies get missing circuits by
+  name (e.g. "USV").
+- **Forms without rear side:** switching a mounting place to a form without rear side offers to move rear
+  devices to the front (same height if free, else first free space); what does not fit is reported in the
+  validation. "Auf Rückseite setzen" is refused for such places.
+
 ## 0.8.0
 - **Several projects:** the start page lists all projects of this browser (rooms, racks, entries, last change)
   and switches between them with one click; new, duplicate, rename, delete (with confirmation) and JSON backup

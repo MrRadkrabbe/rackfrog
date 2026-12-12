@@ -163,6 +163,7 @@ function inspFurn(a) {
       .join('')}</select><button class="btn" data-act="furnAddPlace">${ic('plus')}Einbauplatz</button></div>
     <h4>Möbel</h4><div class="actions">
     <button class="btn" data-act="furnSaveTpl">${ic('star')}Als Möbel-Vorlage speichern</button>
+    <button class="btn ghost" data-act="furnCopy">${ic('copy')}Kopieren</button><button class="btn ghost" data-act="furnToProj">${ic('filedl')}In anderes Projekt …</button>
     <button class="btn ghost" data-act="aisleUp">${ic('up')}Nach oben</button><button class="btn ghost" data-act="aisleDown">${ic('down')}Nach unten</button>
     <button class="btn danger" data-act="delAisle">${ic('trash')}Möbel löschen</button></div></div>`
   );
@@ -613,6 +614,10 @@ function applyProp(scope, k, v, el) {
     if ((k === 'width' || k === 'depth' || k === 'maxW') && (v == null || v < 0)) return;
     if (k === 'name' && isPlace(r)) renamePlaceTargets(r, r.name, v);
     r[k] = v;
+    if (k === 'form') {
+      offerRearToFront(r);
+      renderAll();
+    }
   } else if (scope === 'card') {
     const c = s.card;
     if (k === 'vendor' && v === '__new') return;
@@ -987,6 +992,14 @@ function actions(act, s, b) {
     }
     case 'furnSaveTpl':
       saveFurnTemplate(s.aisle);
+      break;
+    case 'furnCopy':
+      UI.sel = { t: 'aisle', id: s.aisle.id };
+      copySel();
+      break;
+    case 'furnToProj':
+      UI.sel = { t: 'aisle', id: s.aisle.id };
+      copyToProjectDialog();
       break;
     case 'addPsu': {
       commit();

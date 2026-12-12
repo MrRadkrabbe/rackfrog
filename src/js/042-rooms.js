@@ -75,6 +75,41 @@ const formLabel = (f) => PLACE_FORMS[f]?.l || 'Gestell';
 /** True if a rack has a usable rear side (desk housings and wall cabinets have none). */
 const hasRear = (r) => !r.form || !!PLACE_FORMS[r.form]?.rear;
 
+/** Devices mounted at the rear only (not full depth) – hidden when a place has no rear side. */
+const rearOnly = (r) => r.items.filter((i) => i.side === 'B' && !i.full);
+/**
+ * After a place was switched to a form without rear side: offers to move rear devices to the front
+ * (same height if free, else the first free space). Returns the number of devices that did not fit.
+ */
+function offerRearToFront(r) {
+  const rear = rearOnly(r);
+  if (!rear.length || hasRear(r)) return 0;
+  const n = rear.length;
+  if (
+    !confirm(
+      `${n === 1 ? '1 Gerät ist' : n + ' Geräte sind'} in ${r.name} hinten montiert, die Bauform „${PLACE_FORMS[r.form].l}“ hat aber keine Rückseite.\n\nNach vorne verschieben, wo Platz ist?`,
+    )
+  )
+    return n;
+  let left = 0;
+  for (const it of rear) {
+    const same = { ...it, side: 'F' };
+    if (fits(r, same, it.id)) {
+      it.side = 'F';
+      continue;
+    }
+    const pos = firstFree({ ...r, items: r.items.filter((o) => o !== it) }, it, 'F');
+    if (pos) Object.assign(it, { u: pos.u, side: 'F', half: pos.half });
+    else left++;
+  }
+  toast(
+    left
+      ? `${n - left} von ${n} nach vorne verschoben – ${left} passen nicht (siehe Prüfung)`
+      : `${n} nach vorne verschoben`,
+    left ? 'err' : 'ok',
+  );
+  return left;
+}
 /** Adds a room and shows it. */
 function addRoom(kind, name) {
   commit();

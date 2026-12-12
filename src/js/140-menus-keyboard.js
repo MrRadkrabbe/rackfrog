@@ -73,10 +73,20 @@ $('#main').addEventListener('contextmenu', (e) => {
       ],
       ...(CLIP ? [['file', 'Einfügen (Strg+V)', () => pasteClip()]] : []),
       [
+        'filedl',
+        'In anderes Projekt kopieren …',
+        () => {
+          if (!(UI.msel.length > 1 && UI.msel.includes(f.item.id))) UI.sel = { t: 'item', id: f.item.id };
+          copyToProjectDialog();
+        },
+      ],
+      [
         'rack',
         f.item.side === 'F' ? 'Auf Rückseite setzen' : 'Auf Vorderseite setzen',
         () => {
           const c = { ...f.item, side: f.item.side === 'F' ? 'B' : 'F' };
+          if (c.side === 'B' && !c.full && !hasRear(f.rack))
+            return toast(`${formLabel(f.rack.form)} hat keine Rückseite`, 'err');
           if (!fits(f.rack, c, f.item.id)) return toast('Kein Platz auf der anderen Seite', 'err');
           commit();
           f.item.side = c.side;
@@ -110,7 +120,14 @@ $('#main').addEventListener('contextmenu', (e) => {
     const r = S.racks[rk.dataset.rack];
     items = [
       ['print', 'Gestellblatt (PDF)', () => printRacks([r.id])],
-      ['copy', 'Gestell duplizieren', () => actions('dupRack', { rack: r })],
+      ...(isPlace(r) ? [] : [['copy', 'Gestell duplizieren', () => actions('dupRack', { rack: r })]]),
+      ...(isPlace(r)
+        ? []
+        : [
+            ['copy', 'Gestell kopieren (Strg+C)', () => copySel()],
+            ['filedl', 'In anderes Projekt kopieren …', () => copyToProjectDialog()],
+          ]),
+      ...(CLIP ? [['file', 'Einfügen (Strg+V)', () => pasteClip()]] : []),
       ['fill', 'Lücken mit Blindplatten füllen', () => actions('fillBlank', { rack: r })],
       '-',
       ['trash', 'Gestell löschen', () => actions('delRack', { rack: r })],

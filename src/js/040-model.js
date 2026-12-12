@@ -472,6 +472,14 @@ function checks() {
             rack: r.id,
             t: `${furn ? furn.name : r.name}: Kreis ${x.c.name} bei Ausfall ${fmtW(x.worst)} – über 85 % des Grenzwerts`,
           });
+    if (!hasRear(r))
+      for (const it of rearOnly(r))
+        W.push({
+          lvl: 'bad',
+          rack: r.id,
+          item: it.id,
+          t: `${it.name}: hinten montiert, ${r.name} (${formLabel(r.form)}) hat keine Rückseite – nach vorne setzen`,
+        });
     for (const it of r.items) {
       if (it.u < 1 || it.u + it.h - 1 > r.height)
         W.push({
