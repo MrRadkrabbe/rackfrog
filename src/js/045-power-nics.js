@@ -21,8 +21,21 @@ const CIRC_COLORS = ['#3b8eea', '#e8743b', '#3fbf7f', '#b07cf0', '#e5c33b', '#e0
  * with the rack's limit, so existing projects keep working unchanged.
  */
 function circuitsOf(r) {
+  // mounting places use the circuits of their piece of furniture (e.g. the desk's distribution A/B)
+  const a = r && r.form ? rackAisle(r) : null;
+  if (isFurn(a)) return furnCircuits(a);
   if (r.circuits && r.circuits.length) return r.circuits;
   return [{ id: 'A', name: 'A', maxW: r.maxW, src: '' }];
+}
+/** Circuits of a piece of furniture (one virtual circuit "A" until circuits are added). */
+function furnCircuits(a) {
+  if (a.circuits && a.circuits.length) return a.circuits;
+  return [{ id: 'A', name: 'A', maxW: S.settings.defaultMaxW || 3000, src: '' }];
+}
+/** Load per circuit over all mounting places of a piece of furniture. */
+function furnCircuitStats(a, phase) {
+  const places = a.rows[0].rackIds.map((id) => S.racks[id]).filter(Boolean);
+  return circuitStatsFor(furnCircuits(a), places, phase);
 }
 /** True if the rack has more than one circuit (only then circuits are shown separately). */
 const multiCirc = (r) => circuitsOf(r).length > 1;
@@ -33,8 +46,11 @@ function circColor(r, id) {
 }
 /** Turns the virtual default circuit into a real one (before the user adds or edits circuits). */
 function materializeCircuits(r) {
-  if (!r.circuits || !r.circuits.length) r.circuits = [{ id: 'A', name: 'A', maxW: r.maxW, src: '' }];
-  return r.circuits;
+  const a = r && r.form ? rackAisle(r) : null;
+  const o = isFurn(a) ? a : r;
+  if (!o.circuits || !o.circuits.length)
+    o.circuits = [{ id: 'A', name: 'A', maxW: isFurn(a) ? S.settings.defaultMaxW || 3000 : r.maxW, src: '' }];
+  return o.circuits;
 }
 /**
  * Power supplies of a device in a rack: [{ c: circuitId }]. Default is one supply on the first circuit.
@@ -51,13 +67,20 @@ function psusOf(it, r) {
  * device then carry its full load). Devices without a power value count as 0.
  */
 function circuitStats(r, phase) {
-  const cs = circuitsOf(r);
+  const a = r && r.form ? rackAisle(r) : null;
+  if (isFurn(a)) return furnCircuitStats(a, phase);
+  return circuitStatsFor(circuitsOf(r), [r], phase);
+}
+/** Load per circuit for a set of racks sharing the circuits cs. */
+function circuitStatsFor(cs, racks, phase) {
   const res = cs.map((c) => ({ c, normal: 0, worst: 0, n: 0 }));
   const idx = Object.fromEntries(cs.map((c, i) => [c.id, i]));
-  const items = viewItems(r, phase)
-    .map((v) => v.it)
-    .filter((it) => it.elec != null && it.elec > 0);
-  for (const it of items) {
+  const items = racks.flatMap((rr) =>
+    viewItems(rr, phase)
+      .map((v) => ({ it: v.it, r: rr }))
+      .filter((x) => x.it.elec != null && x.it.elec > 0),
+  );
+  for (const { it, r } of items) {
     const ps = psusOf(it, r);
     for (const p of ps) {
       res[idx[p.c]].normal += it.elec / ps.length;
@@ -69,7 +92,7 @@ function circuitStats(r, phase) {
     for (let x = 0; x < cs.length; x++) {
       if (x === y) continue;
       let load = 0;
-      for (const it of items) {
+      for (const { it, r } of items) {
         const ps = psusOf(it, r);
         const alive = ps.filter((p) => idx[p.c] !== x);
         if (!alive.length) continue; // device is off when its only circuit fails
@@ -80,6 +103,35 @@ function circuitStats(r, phase) {
     res[y].worst = worst;
   }
   return res;
+}
+/** Number of power supplies a template defines (default 1). */
+const tplPsuN = (t) => Math.max(1, Math.min(8, Math.round(+t?.psuN || 1)));
+/**
+ * New device from a template for rack r: remembers the template and spreads the template's supplies
+ * round robin over the circuits of the rack or furniture (PSU 1 → A, PSU 2 → B, PSU 3 → A …).
+ */
+function itemFromTpl(t, r, extra = {}) {
+  const it = normItem({ ...clone(t), id: uid(), ...extra });
+  delete it.psuN;
+  it.tplId = t.id;
+  const n = tplPsuN(t);
+  if (n > 1 && r) {
+    const cs = circuitsOf(r);
+    it.psus = Array.from({ length: n }, (_, i) => ({ c: cs[i % cs.length].id }));
+  }
+  return it;
+}
+/**
+ * Template a device was made from: by its remembered template id, for older devices by vendor and
+ * model (both set) or else by name – only if exactly one template matches.
+ */
+function tplOfItem(it) {
+  if (it.tplId) return TPL.find((t) => t.id === it.tplId) || null;
+  const pool = TPL.filter((t) => !t.card && t.cat === it.cat);
+  let m = [];
+  if (it.vendor && it.type) m = pool.filter((t) => t.vendor === it.vendor && t.type === it.type);
+  else m = pool.filter((t) => t.name === it.name);
+  return m.length === 1 ? m[0] : null;
 }
 /** Short text of the circuits of a device: "A+B". */
 function psuText(it, r) {

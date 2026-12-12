@@ -162,6 +162,33 @@ $('#main').addEventListener('click', (e) => {
     $('#main').scrollTop = 1e6;
     return;
   }
+  if (act === 'addFurn') {
+    const rm = curRoom();
+    if (rm) furnDialog(rm.id);
+    return;
+  }
+  if (act === 'addPlace') {
+    e.stopPropagation(); // keep the menu open
+    const a = S.aisles.find((x) => x.id === ab.dataset.furn);
+    const rr = ab.getBoundingClientRect();
+    if (a)
+      ctxMenu(
+        rr.left,
+        rr.top + 30,
+        Object.entries(PLACE_FORMS).map(([k, f]) => [
+          'rack',
+          `${f.l} <span class="ctxdim">${f.h} HE · ${f.d} cm</span>`,
+          () => {
+            commit();
+            const r = addPlace(a, k);
+            UI.sel = { t: 'rack', id: r.id };
+            renderAll();
+          },
+        ]),
+        260,
+      );
+    return;
+  }
   if (act === 'addRack') {
     commit();
     const rw = S.aisles.flatMap((a) => a.rows).find((r) => r.id === ab.dataset.row);
@@ -302,7 +329,7 @@ function afterSelect() {
 /** Adds a warm aisle with two rows and selects it. */
 function addAisle() {
   commit();
-  const n = S.aisles.length + 1;
+  const n = S.aisles.filter((x) => !isFurn(x)).length + 1;
   const a = {
     id: uid(),
     name: 'Warmgang ' + n,
@@ -312,6 +339,14 @@ function addAisle() {
       { id: uid(), name: 'Reihe ' + n * 2, rackIds: [] },
     ],
   };
+  // a new aisle belongs to the rack room shown (or the first rack room)
+  const rm = curRoom()?.kind === 'rack' ? curRoom() : S.rooms.find((x) => x.kind === 'rack');
+  if (!rm) {
+    hist.pop();
+    toast('Bitte zuerst einen Gestellraum anlegen', 'err');
+    return;
+  }
+  a.room = rm.id;
   S.aisles.push(a);
   if (S.floor && Array.isArray(S.floor.order)) S.floor.order.push(a.id);
   UI.sel = { t: 'aisle', id: a.id };
@@ -321,7 +356,7 @@ function addAisle() {
 /** Suggests the next free rack name. */
 function nextRackName() {
   let m = 0;
-  rackList().forEach((r) => {
+  rackRoomRacks().forEach((r) => {
     const n = rackNo(r);
     if (n < 1e9) m = Math.max(m, n);
   });

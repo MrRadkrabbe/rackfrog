@@ -15,6 +15,8 @@ Your data stays on your computer (browser storage and the files you save).
 ## Features
 
 - **Racks, aisles and rows** – width, depth, height in rack units (HE), hot/cold aisles, floor plan with doors.
+- **Rooms** – several rooms per project: rack rooms and functional rooms (e.g. control rooms) with furniture such as workplaces and control desks; mounting places as desk housing, container, wall cabinet or stand rack (AP1-H1, AP1-C1 …), furniture templates, targets across rooms.
+- **Several projects** – project list on the start page with switching, duplicating, renaming, deleting and a browser storage meter.
 - **Devices** – front or rear mounting, full or partial depth, full, ½ or ⅓ width, electrical and cooling load, status, vendor badge, device type icon.
 - **Card frames** – frames with up to 8 slots; cards are separate devices and add up to the frame's load.
 - **Patch panels**
@@ -25,7 +27,7 @@ Your data stays on your computer (browser storage and the files you save).
 - **Connections** – counterpart check between racks, compare dialog, highlighting.
 - **Planning aids** – templates (drag & drop), copy/paste, multi-selection, planned moves (current vs. target), open points, validation, undo/redo.
 - **Categories and colours** – own categories and device types, colour presets, sidebar order by drag & drop; light design and three dark variants; collapsible sidebars.
-- **Power and network** – several power circuits per rack, several power supplies per device (load normal and on failure of a circuit), network interfaces with port kinds (e.g. MoIP Amber/Blue, management, KVM) and form factors RJ45/SFP/QSFP.
+- **Power and network** – several power circuits per rack, several power supplies per device, also in templates (load normal and on failure of a circuit), network interfaces with port kinds (e.g. MoIP Amber/Blue, management, KVM) and form factors RJ45/SFP/QSFP.
 - **Excel import** – reads rack layout sheets (one column block per rack, one row per unit) with an import assistant for anything it cannot interpret.
 - **Excel export** – rack layout, device list, racks, connections, ports, open points; plus hidden project data for lossless re-import. Layout, colours, sheets, columns, rear side, page setup and file name are configurable per project (menu ⋮ → Einstellungen).
 - **Print** – rack sheets via the browser's print dialog (PDF).
@@ -67,6 +69,9 @@ src/
     010-vendors.js      vendor list, device types
     020-templates.js    default templates, item normalisation, conversion of old data
     030-state.js        project state, browser storage, undo/redo
+    032-projects.js     project list, one storage slot per project, start page actions
+    042-rooms.js        rooms, furniture, mounting places, furniture templates
+    045-power-nics.js   power circuits, power supplies, network interfaces
     040-model.js        placement, collisions, power, patch counts, connections, validation
     060-widths-frames.js  ½/⅓ widths, card frames, range selection, connector symbols
     080-view-racks.js   rack view

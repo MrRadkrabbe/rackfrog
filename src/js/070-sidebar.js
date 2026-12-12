@@ -222,7 +222,7 @@ function insertTemplateIntoSelected(t) {
     toast('Bitte zuerst ein Gestell anlegen', 'err');
     return;
   }
-  const proto = normItem({ ...clone(t), id: uid() });
+  const proto = itemFromTpl(t, rack);
   proto.isNew = proto.cat !== 'blank'; // inserted from the templates = new in the plan
   const side = UI.face === 'B' ? 'B' : 'F';
   const pos = firstFree(rack, proto, side);

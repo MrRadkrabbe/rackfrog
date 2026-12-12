@@ -52,9 +52,11 @@ function newProject() {
     racks: {},
     todos: [],
     issues: [],
+    rooms: [{ id: 'room_' + uid(), name: 'Geräteraum', kind: 'rack' }],
   };
   const a = {
     id: uid(),
+    room: p.rooms[0].id,
     name: 'Warmgang 1',
     type: 'warm',
     rows: [
@@ -191,21 +193,8 @@ function load() {
     const u = JSON.parse(localStorage.getItem(LS_UC));
     if (Array.isArray(u)) UCATS = u;
   } catch (e) {}
-  try {
-    SAVED = JSON.parse(localStorage.getItem(LS_KEY));
-  } catch (e) {
-    SAVED = null;
-  }
-  S = {
-    version: 2,
-    name: '',
-    settings: defaults(),
-    aisles: [],
-    racks: {},
-    todos: [],
-    issues: [],
-    connAck: {},
-  };
+  loadProjects();
+  S = blankProject();
   try {
     TPL = JSON.parse(localStorage.getItem(LS_TPL));
   } catch (e) {}
@@ -225,6 +214,7 @@ function migrate(p) {
   p.issues = p.issues || [];
   p.connAck = p.connAck || {};
   p.floor = p.floor || { order: [], mirror: {}, doors: [] };
+  ensureRooms(p);
   for (const r of Object.values(p.racks)) {
     r.items = (r.items || []).map(normItem);
   }
@@ -244,8 +234,7 @@ function persist() {
     } catch (e) {}
     if (!STARTED) return;
     try {
-      S.savedAt = Date.now();
-      localStorage.setItem(LS_KEY, JSON.stringify(S));
+      saveCurrentProject();
       localStorage.setItem(LS_TPL, JSON.stringify(TPL));
       const u = { ...UI };
       delete u.sel;
@@ -257,6 +246,7 @@ function persist() {
     } catch (e) {
       setSaved(false);
     }
+    checkStorage();
   }, 250);
 }
 /** Pushes an undo snapshot; call before every change. */

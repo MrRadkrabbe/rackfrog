@@ -21,8 +21,7 @@ window.addEventListener('beforeunload', () => {
   } catch (e) {}
   if (!STARTED) return;
   try {
-    S.savedAt = Date.now();
-    localStorage.setItem(LS_KEY, JSON.stringify(S));
+    saveCurrentProject();
     localStorage.setItem(LS_TPL, JSON.stringify(TPL));
   } catch (e) {}
 });

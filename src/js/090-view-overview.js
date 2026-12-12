@@ -32,7 +32,7 @@ const STATE_TXT = {
 };
 /** Overview tables: racks, connections, checks, device list. */
 function renderOverview() {
-  const racks = rackList();
+  const racks = curRoom() ? roomRacks(curRoom().id) : rackList();
   let E = 0,
     K = 0,
     U = 0,
@@ -54,7 +54,7 @@ function renderOverview() {
   const W = checks();
   const oi = S.issues.filter((i) => i.status === 'open').length;
   let h = `<div class="ov"><div class="cards">
-    <div class="card"><div class="l">${ic('rack')}Gestelle</div><div class="v">${racks.length}</div><div class="sub">${S.aisles.length} Gänge</div></div>
+    <div class="card"><div class="l">${ic('rack')}Gestelle</div><div class="v">${racks.length}</div><div class="sub">${viewAisles().filter((a) => !isFurn(a)).length} Gänge · ${viewAisles().filter(isFurn).length} Möbel${curRoom() ? ' · ' + esc(curRoom().name) : ' · alle Räume'}</div></div>
     <div class="card"><div class="l">${ic('fill')}Höheneinheiten</div><div class="v">${U}<small>/ ${T} HE</small></div><div class="sub">${T ? Math.round((U / T) * 100) : 0} % belegt · ${T - U} HE frei</div></div>
     <div class="card"><div class="l">${ic('bolt')}Elektro gesamt</div><div class="v">${fmtKW(E)}<small>kW</small></div><div class="sub">${maxW ? Math.round((E / maxW) * 100) : 0} % der Gestell-Grenzwerte</div></div>
     <div class="card"><div class="l">${ic('snow')}Klimalast gesamt</div><div class="v">${fmtKW(K)}<small>kW</small></div><div class="sub">Faktor ${S.settings.klimaFactor.toLocaleString('de-DE')} wenn automatisch</div></div>

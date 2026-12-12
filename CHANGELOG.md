@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.8.0
+- **Several projects:** the start page lists all projects of this browser (rooms, racks, entries, last change)
+  and switches between them with one click; new, duplicate, rename, delete (with confirmation) and JSON backup
+  per project. "Zur Startseite" in the ⋮ menu saves the open project first. Opening a JSON file or restoring an
+  Excel export creates a new project instead of replacing the open one. Room, view and side are remembered per
+  project; undo starts fresh after a switch. Each project has its own storage slot; the single project of
+  older versions is copied into the list once (the old slot stays for older versions).
+- **Storage meter:** the start page shows how full the browser storage is (about 5 MB for everything);
+  above 80 % Rackfrog warns and suggests backing up and deleting old projects.
+- **Second tab:** a warning appears when Rackfrog is open in another tab of the same browser.
+- **Power supplies in templates:** templates define the number of power supplies; on insertion they are
+  spread round robin over the circuits of the rack or furniture (PSU 1 → A, PSU 2 → B, PSU 3 → A …).
+  Changing a template only affects devices inserted afterwards. New devices remember their template; the
+  validation reports devices with fewer supplies than their template (older devices are matched by vendor
+  and model, or by name).
+- **Rooms:** a project holds several rooms – rack rooms (aisles and rows as before) and functional rooms.
+  Room selector in the header with "Alle Räume", adding, renaming, ordering and deleting rooms. Existing
+  projects become one rack room "Geräteraum".
+- **Furniture and mounting places:** functional rooms contain furniture (e.g. workplaces, control desks) with
+  mounting places: desk housing slanted / straight, under-desk container, wall cabinet, stand rack (size per
+  place, rear side only where the form has one). Names follow the workplace and form, e.g. AP1-H1, AP1-C1.
+- **Furniture templates:** built-in ones (control desk, workplace, wall cabinet, stand rack) and own ones
+  ("Als Möbel-Vorlage speichern", places and circuits without devices).
+- **Targets across rooms:** a patch target "Regie 2 · AP1-H1" links to a mounting place in another room,
+  counterparts are checked in both directions; renaming rooms or places keeps the targets.
+- **Power per furniture:** circuits belong to the piece of furniture and are shared by its mounting places;
+  load normal / on failure is shown in the furniture header.
+- **Excel:** one file per room (default) or one file with a layout sheet per room; device list and rack sheet
+  with a "Raum" column; every file carries the whole project for "Projekt wiederherstellen".
+
 ## 0.7.0
 - **Fix:** dialogs closed when a text selection was released outside the dialog (e.g. while editing a
   template). They now close only when the click starts and ends on the backdrop.
