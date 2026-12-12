@@ -43,13 +43,13 @@ $('#fileXlsx').onchange = async (e) => {
                 primary: true,
                 fn: () => {
                   absorbExtras(p);
-                  if (STARTED) commit();
+                  beginNewProject(); // restored as a new project, nothing is overwritten
                   S = p;
                   migrate(S);
-                  markStarted();
-                  UI.sel = null;
-                  UI.hl = null;
-                  renderAll();
+                  UI.room = S.rooms[0]?.id || null;
+                  STARTED = false;
+                  startDone();
+                  persist();
                   toast('Projekt wiederhergestellt', 'ok');
                 },
               },
@@ -116,6 +116,11 @@ function chooseSheet(wb, fname) {
               res = mergeRearRacks(res, parseSheet(prep(rearWs), { ownExport, rear: true }));
             temp.forEach((t) => wb.removeWorksheet(t.id));
             if (STARTED) commit();
+            else {
+              // imported from the start page: always a new project
+              beginNewProject();
+              S = blankProject();
+            }
             if (mode === 'replace' || !STARTED) {
               S.aisles = res.aisles;
               S.racks = res.racks;

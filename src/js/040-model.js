@@ -517,6 +517,18 @@ function checks() {
           item: it.id,
           t: `${it.name}: mehr Blöcke als Steckplätze (${r.name})`,
         });
+      if (!['patch', 'cable', 'blank'].includes(it.cat)) {
+        const tp = tplOfItem(it);
+        const want = tp ? tplPsuN(tp) : 1,
+          have = psusOf(it, r).length;
+        if (want > have)
+          W.push({
+            lvl: 'warn',
+            rack: r.id,
+            item: it.id,
+            t: `${it.name}: ${have} Netzteil${have === 1 ? '' : 'e'}, Vorlage „${tp.name}“ sieht ${want} vor (${r.name})`,
+          });
+      }
       if (it.status === 'umzug' && !resolveRack(it.moveTo))
         W.push({
           lvl: 'warn',

@@ -924,7 +924,10 @@ function actions(act, s, b) {
     case 'saveTpl': {
       const t = normTpl({ ...clone(s.item), id: uid(), status: 'geplant', moveTo: '', moveU: null });
       if (t.segs) t.segs.forEach((x) => (x.target = ''));
+      const np = psusOf(s.item, s.rack).length;
+      if (np > 1) t.psuN = Math.min(8, np);
       TPL.push(t);
+      s.item.tplId = t.id;
       UI.closedCats[t.cat] = false;
       renderTemplates();
       persist();

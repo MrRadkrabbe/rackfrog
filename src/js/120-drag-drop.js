@@ -295,7 +295,7 @@ $('#main').addEventListener('drop', (e) => {
   }
   if (DRAG.kind === 'tpl') {
     const x = c.cands[0];
-    const it = normItem({ ...clone(DRAG.tpl), id: uid(), u: x.u, side: x.side, half: x.half });
+    const it = itemFromTpl(DRAG.tpl, c.r, { u: x.u, side: x.side, half: x.half });
     it.isNew = it.cat !== 'blank'; // dragged in from the templates = new in the plan
     c.r.items.push(it);
     UI.sel = { t: 'item', id: it.id };

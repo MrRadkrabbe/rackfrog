@@ -431,6 +431,77 @@ await test('v0.8: rooms, furniture, mounting places and targets across rooms', a
   assert(r.conns.length === 2 && r.conns.every((s) => s === 'ok'), 'cross-room counterparts ' + r.conns);
 });
 
+await test('v0.8: power supplies in templates are spread over the circuits', async () => {
+  const r = await page.evaluate(() => {
+    const rack = rackRoomRacks()[0];
+    rack.circuits = [
+      { id: 'A', name: 'A', maxW: 3000, src: '' },
+      { id: 'cB', name: 'B', maxW: 3000, src: '' },
+    ];
+    const t = normTpl({ name: 'Doppel-Server', cat: 'device', h: 1, elec: 400, psuN: 3 });
+    TPL.push(t);
+    const it = itemFromTpl(t, rack, { u: 40, side: 'F' });
+    rack.items.push(it);
+    // older device without template link, matched by name, with fewer supplies
+    rack.items.push(normItem({ name: 'Doppel-Server', cat: 'device', u: 38, h: 1, elec: 400 }));
+    const warn = checks().filter((w) => /Netzteil/.test(w.t)).length;
+    const out = {
+      psus: it.psus.map((p) => p.c).join(),
+      linked: it.tplId === t.id,
+      noLeak: !('psuN' in it),
+      warn,
+    };
+    rack.items = rack.items.filter((x) => x.name !== 'Doppel-Server');
+    TPL = TPL.filter((x) => x !== t);
+    renderAll();
+    return out;
+  });
+  assert(r.psus === 'A,cB,A', 'round robin ' + r.psus);
+  assert(r.linked && r.noLeak, 'template link');
+  assert(r.warn === 1, 'check for older device ' + r.warn);
+});
+
+await test('v0.8: several projects – switch, keep and delete', async () => {
+  await page.evaluate(() => {
+    flushProject();
+  });
+  const before = await page.evaluate(() => ({
+    n: PIDX.list.length,
+    name: S.name,
+    racks: rackList().length,
+    id: CUR_PID,
+  }));
+  await page.evaluate(() => newPlanDialog());
+  await wait(300);
+  await page.fill('[data-n=name]', 'Zweites Projekt');
+  await page.click('.modal-f .btn.primary');
+  await wait(500);
+  const r = await page.evaluate((firstId) => {
+    const second = CUR_PID;
+    goStart();
+    openProject(firstId);
+    const back = { name: S.name, racks: rackList().length };
+    goStart();
+    const rows = document.querySelectorAll('.st-proj').length;
+    openProject(second);
+    return { n: PIDX.list.length, back, rows, now: S.name, stored: !!localStorage.getItem(projKey(second)) };
+  }, before.id);
+  assert(r.n === before.n + 1, 'project count ' + r.n);
+  assert(r.back.name === before.name && r.back.racks === before.racks, 'first project unchanged');
+  assert(r.rows === r.n, 'start page lists all projects');
+  assert(r.now === 'Zweites Projekt' && r.stored, 'second project stored');
+  page.once('dialog', (d) => d.accept());
+  const left = await page.evaluate(() => {
+    const id = CUR_PID;
+    goStart();
+    deleteProject(id);
+    return { n: PIDX.list.length, gone: localStorage.getItem(projKey(id)) === null };
+  });
+  assert(left.n === before.n && left.gone, 'delete ' + JSON.stringify(left));
+  await page.evaluate((id) => openProject(id), before.id);
+  await wait(300);
+});
+
 await test('no runtime errors', async () => {
   assert(errors.length === 0, errors.join('; '));
 });

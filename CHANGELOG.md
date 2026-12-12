@@ -1,6 +1,20 @@
 # Changelog
 
 ## 0.8.0 (Beta)
+- **Several projects:** the start page lists all projects of this browser (rooms, racks, entries, last change)
+  and switches between them with one click; new, duplicate, rename, delete (with confirmation) and JSON backup
+  per project. "Zur Startseite" in the ⋮ menu saves the open project first. Opening a JSON file or restoring an
+  Excel export creates a new project instead of replacing the open one. Room, view and side are remembered per
+  project; undo starts fresh after a switch. Each project has its own storage slot; the single project of
+  older versions is copied into the list once (the old slot stays for older versions).
+- **Storage meter:** the start page shows how full the browser storage is (about 5 MB for everything);
+  above 80 % Rackfrog warns and suggests backing up and deleting old projects.
+- **Second tab:** a warning appears when Rackfrog is open in another tab of the same browser.
+- **Power supplies in templates:** templates define the number of power supplies; on insertion they are
+  spread round robin over the circuits of the rack or furniture (PSU 1 → A, PSU 2 → B, PSU 3 → A …).
+  Changing a template only affects devices inserted afterwards. New devices remember their template; the
+  validation reports devices with fewer supplies than their template (older devices are matched by vendor
+  and model, or by name).
 - **Rooms:** a project holds several rooms – rack rooms (aisles and rows as before) and functional rooms.
   Room selector in the header with "Alle Räume", adding, renaming, ordering and deleting rooms. Existing
   projects become one rack room "Geräteraum".

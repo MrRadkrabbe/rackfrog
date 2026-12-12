@@ -412,14 +412,7 @@ $('#menuBtn').onclick = (e) => {
     r.bottom + 6,
     [
       ['plus', 'Neuer Plan …', () => newPlanDialog()],
-      [
-        'rack',
-        'Startseite',
-        () => {
-          SAVED = clone(S);
-          showStart();
-        },
-      ],
+      ['home', 'Zur Startseite (Projekte)', goStart],
       ['file', 'Projekt öffnen (.json)', () => $('#fileJson').click()],
       ['xlimp', 'Excel importieren …', () => $('#fileXlsx').click()],
       ['copy', 'Projekt sichern (.json)  Strg+S', saveJson],
@@ -475,13 +468,13 @@ $('#fileJson').onchange = async (e) => {
     const p = JSON.parse(await f.text());
     if (!p.aisles || !p.racks) throw Error('Kein Gestellplan-Projekt');
     absorbExtras(p);
-    if (STARTED) commit();
+    beginNewProject(); // opened files become a new project, nothing is overwritten
     S = p;
     migrate(S);
-    markStarted();
-    UI.sel = null;
-    UI.hl = null;
-    renderAll();
+    UI.room = S.rooms[0]?.id || null;
+    STARTED = false;
+    startDone();
+    persist();
     toast('Projekt geladen', 'ok');
   } catch (err) {
     toast('Datei ungültig: ' + err.message, 'err');

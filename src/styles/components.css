@@ -1065,6 +1065,68 @@
   color: var(--text3);
   font-size: 12px;
 }
+.st-cnt {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 0 7px;
+  margin-left: 4px;
+  font-size: 10.5px;
+  color: var(--text2);
+}
+.st-proj .st-acts {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.st-proj:hover .st-acts,
+.st-proj:focus-within .st-acts {
+  opacity: 1;
+}
+.st-proj.cur {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.st-open {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--accent);
+  margin-left: 8px;
+}
+.st-store {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text3);
+  font-size: 11.5px;
+  padding: 0 8px;
+}
+.st-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.st-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+}
+.st-store.full .st-bar i {
+  background: var(--bad);
+}
+.st-warn {
+  margin: 10px 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bad);
+  color: var(--text);
+  font-size: 12px;
+}
 .st-foot {
   color: var(--text3);
   font-size: 11.5px;

@@ -174,6 +174,11 @@ function normTpl(t) {
   const x = normItem(clone(t));
   delete x.u;
   delete x.side;
+  delete x.psus; // supplies of a template are only a count, the circuits come from the rack
+  delete x.tplId;
+  const n = Math.round(+x.psuN || 0);
+  if (n > 1) x.psuN = Math.min(8, n);
+  else delete x.psuN;
   x.id = t.id || uid();
   return x;
 }
