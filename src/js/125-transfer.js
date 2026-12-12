@@ -71,7 +71,7 @@ function copyStruct(silent) {
     CLIP = {
       kind: 'rack',
       pid: CUR_PID,
-      room: { name: room?.name || 'Geräteraum', kind: 'rack' },
+      room: { name: room?.name || trf('Geräteraum'), kind: 'rack' },
       rack: clone(r),
     };
     if (!silent) toast(`${r.name} kopiert`, 'ok');
@@ -105,7 +105,7 @@ function pasteRoom(kind, name) {
       (x) => x.kind === kind && x.name.trim().toLowerCase() === String(name).trim().toLowerCase(),
     ) || S.rooms.find((x) => x.kind === kind);
   if (!room) {
-    room = { id: 'room_' + uid(), name: name || (kind === 'func' ? 'Funktionsraum' : 'Geräteraum'), kind };
+    room = { id: 'room_' + uid(), name: name || trf(kind === 'func' ? 'Funktionsraum' : 'Geräteraum'), kind };
     S.rooms.push(room);
     toast(`Raum „${room.name}“ angelegt`);
   }
@@ -130,7 +130,7 @@ function pasteStruct() {
     const used = new Set(rackRoomRacks().map((r) => r.name.toLowerCase()));
     if (same) n.name = freeName(n.name + ' (Kopie)', used);
     else if (used.has(n.name.toLowerCase()))
-      n.name = /^Gestell \d+$/i.test(n.name) ? nextRackName() : freeName(n.name, used);
+      n.name = /^(?:Gestell|Rack) \d+$/i.test(n.name) ? nextRackName() : freeName(n.name, used);
     S.racks[n.id] = n;
     // after the selected rack of that room, else at the end of its last aisle (or a new aisle)
     const selR = UI.sel?.t === 'rack' ? S.racks[UI.sel.id] : null;
@@ -141,10 +141,10 @@ function pasteStruct() {
       if (!a) {
         a = {
           id: uid(),
-          name: 'Warmgang 1',
+          name: trf('Warmgang {}', 1),
           type: 'warm',
           room: room.id,
-          rows: [{ id: uid(), name: 'Reihe 1', rackIds: [] }],
+          rows: [{ id: uid(), name: trf('Reihe {}', 1), rackIds: [] }],
         };
         S.aisles.push(a);
         if (S.floor && Array.isArray(S.floor.order)) S.floor.order.push(a.id);

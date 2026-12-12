@@ -117,7 +117,7 @@ function inspFrame(it) {
     <div class="wctx" style="margin-top:6px">Karten aus der Vorlagenleiste („Karten für Frames“) in einen Slot ziehen. Alt + Ziehen kopiert eine Karte.</div>
     <h4>Leistungsaufnahme</h4>
     <div class="grid2">${fld('Grundlast Elektro (W)', inp('fElec', it.fElec, 'number', 'min="0" step="1" placeholder="0"'))}${fld('Grundlast Klima (W)', inp('fKlima', fk, 'number', `min="0" step="1" ${it.fKlimaAuto ? 'disabled' : ''}`))}</div>
-    ${tog('fKlimaAuto', it.fKlimaAuto, `Klima automatisch = ${fac.toLocaleString('de-DE')} × Elektro`)}
+    ${tog('fKlimaAuto', it.fKlimaAuto, `Klima automatisch = ${fac.toLocaleString(LOCALE())} × Elektro`)}
     <div class="statline"><span>Karten (${cards.length})</span><b>${fmtW(ce)}</b></div>
     <div class="statline"><span>Gesamt Elektro</span><b>${it.elec != null ? fmtW(it.elec) : '?'}</b></div>
     <div class="statline"><span>Gesamt Klima</span><b>${klimaOf(it) != null ? fmtW(klimaOf(it)) : '?'}</b></div>
@@ -137,7 +137,7 @@ function inspCard(r, fr, c, k) {
     <div class="grid2">${fld('Hersteller', sel('vendor', c.vendor || '', venOpts))}${fld('Status', sel('status', c.status, STATUS))}</div>
     <h4>Leistungsaufnahme</h4>
     <div class="grid2">${fld('Elektro (W)', inp('elec', c.elec, 'number', 'min="0" step="1" placeholder="?"'))}${fld('Klima (W)', inp('klima', c.klimaAuto ? (kl == null ? '' : Math.round(kl * 10) / 10) : c.klima, 'number', `min="0" step="1" ${c.klimaAuto ? 'disabled' : ''}`))}</div>
-    ${tog('klimaAuto', c.klimaAuto, `Klima automatisch = ${S.settings.klimaFactor.toLocaleString('de-DE')} × Elektro`)}
+    ${tog('klimaAuto', c.klimaAuto, `Klima automatisch = ${S.settings.klimaFactor.toLocaleString(LOCALE())} × Elektro`)}
     ${fld('Wertquelle', sel('src', c.src, SRC))}
     <h4>Sonstiges</h4>${fld('Notiz', `<textarea data-k="note">${esc(c.note)}</textarea>`)}
     <div class="actions"><button class="btn" data-act="cardFrame">${ic('rack')}Zum Frame</button><button class="btn" data-act="cardTpl">${ic('star')}Als Vorlage speichern</button><button class="btn danger" data-act="cardDel">${ic('trash')}Karte entfernen</button></div>

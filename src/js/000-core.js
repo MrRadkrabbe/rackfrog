@@ -11,7 +11,7 @@
  * All files in src/js are concatenated in file-name order into one script by tools/build.mjs.
  * Top-level declarations are therefore shared between files.
  */
-const APP_VER = '0.9.0-beta2';
+const APP_VER = '0.9.0-beta3';
 const LOGO = `<svg viewBox="0 0 140 140" class="rflogo" aria-hidden="true"><rect width="140" height="140" rx="30" fill="#16181d"/><rect x="35" y="52" width="70" height="66" rx="7" fill="none" stroke="#fff" stroke-width="6"/><line x1="48" y1="71" x2="92" y2="71" stroke="#4797ff" stroke-width="6" stroke-linecap="round"/><line x1="48" y1="86" x2="92" y2="86" stroke="#4797ff" stroke-width="6" stroke-linecap="round"/><line x1="48" y1="101" x2="80" y2="101" stroke="#4797ff" stroke-width="6" stroke-linecap="round"/><circle cx="49" cy="43" r="12" fill="#16181d" stroke="#fff" stroke-width="6"/><circle cx="91" cy="43" r="12" fill="#16181d" stroke="#fff" stroke-width="6"/><circle cx="51" cy="43" r="4.5" fill="#3ccf8e"/><circle cx="93" cy="43" r="4.5" fill="#3ccf8e"/></svg>`;
 
 /* ======================================================================
@@ -77,10 +77,10 @@ const esc = (s) =>
 /** Deep copy of plain JSON data. */
 const clone = (o) => JSON.parse(JSON.stringify(o));
 /** Formats watts for display ("1.234 W"). */
-const fmtW = (w) => (w == null || isNaN(w) ? '–' : Math.round(w).toLocaleString('de-DE') + ' W');
+const fmtW = (w) => (w == null || isNaN(w) ? '–' : Math.round(w).toLocaleString(LOCALE()) + ' W');
 /** Formats watts as kilowatts with one decimal. */
 const fmtKW = (w) =>
-  (w / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  (w / 1000).toLocaleString(LOCALE(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 /** Parses a user-entered number (comma or dot); returns null for empty/invalid input. */
 const num = (v) => {
   if (v === '' || v == null) return null;

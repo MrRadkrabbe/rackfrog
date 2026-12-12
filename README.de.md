@@ -14,6 +14,7 @@ Die Daten bleiben auf deinem Rechner (Browser-Speicher und die Dateien, die du s
 
 - **Gestelle, Gänge und Reihen** – Breite, Tiefe, Höhe in HE, Warm-/Kaltgänge, Grundriss mit Türen.
 - **Räume** – mehrere Räume in einem Projekt: Gestellräume und Funktionsräume (z. B. Regie) mit Möbeln wie Arbeitsplätzen und Regietischen; Einbauplätze als Hutze, Container, Wandgehäuse oder Stand-Rack (AP1-H1, AP1-C1 …), Möbel-Vorlagen, Ziele über Raumgrenzen.
+- **Deutsch und Englisch** – Sprache der Oberfläche im Menü ⋮ umschaltbar, die Sprache des Excel-Exports getrennt in den Einstellungen; englische Exporte lassen sich wieder einlesen.
 - **Mehrere Projekte** – Projektliste auf der Startseite mit Wechseln, Duplizieren, Umbenennen, Löschen und Anzeige des Browser-Speichers.
 - **Geräte** – Einbau vorne oder hinten, volle oder halbe Tiefe, volle, ½ oder ⅓ Breite, Elektro- und Klimalast, Status, Hersteller-Badge, Gerätetyp-Icon.
 - **Karten-Frames** – Frames mit bis zu 8 Slots; Karten sind eigene Geräte und werden zur Leistung des Frames addiert.

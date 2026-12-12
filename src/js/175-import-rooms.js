@@ -28,7 +28,11 @@ function formFromLabel(l) {
     .trim()
     .toLowerCase();
   if (!t) return '';
-  return Object.keys(PLACE_FORMS).find((k) => PLACE_FORMS[k].l.toLowerCase() === t) || '';
+  return (
+    Object.keys(PLACE_FORMS).find(
+      (k) => PLACE_FORMS[k].l.toLowerCase() === t || String(tr(PLACE_FORMS[k].l, 'en')).toLowerCase() === t,
+    ) || ''
+  );
 }
 /** Room name for an imported functional room: the sheet name, else the part after " - " in the file name. */
 function importRoomName(sheet, fname) {
@@ -82,7 +86,11 @@ function furnishImport(res) {
     if (pm) {
       const short = pm[1].toUpperCase();
       if (!groups.has(short))
-        groups.set(short, { short, name: furnName || 'Arbeitsplatz ' + short.replace(/\D/g, ''), ids: [] });
+        groups.set(short, {
+          short,
+          name: furnName || trf('Arbeitsplatz {}', short.replace(/\D/g, '')),
+          ids: [],
+        });
       groups.get(short).ids.push(r.id);
     } else {
       if (!loose) loose = { short: '', name: furnName || 'Importierte Einbauplätze', ids: [] };
@@ -112,7 +120,7 @@ function furnishImport(res) {
     rows: [
       {
         id: uid(),
-        name: 'Einbauplätze',
+        name: tr('Einbauplätze'),
         rackIds: g.ids, // left to right as in the sheet
       },
     ],

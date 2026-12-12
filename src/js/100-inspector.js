@@ -344,7 +344,7 @@ function inspItem(r, it) {
       !it.frame && it.cat !== 'patch' && it.cat !== 'cable' && it.cat !== 'blank'
         ? `<h4>Leistungsaufnahme</h4>
     <div class="grid2">${fld('Elektro (W)', inp('elec', it.elec, 'number', 'min="0" step="1" placeholder="?"'))}${fld('Klima (W)', inp('klima', it.klimaAuto ? (kl == null ? '' : Math.round(kl * 10) / 10) : it.klima, 'number', `min="0" step="1" ${it.klimaAuto ? 'disabled' : ''}`))}</div>
-    ${tog('klimaAuto', it.klimaAuto, `Klima automatisch = ${S.settings.klimaFactor.toLocaleString('de-DE')} × Elektro`)}
+    ${tog('klimaAuto', it.klimaAuto, `Klima automatisch = ${S.settings.klimaFactor.toLocaleString(LOCALE())} × Elektro`)}
     ${fld('Wertquelle', sel('src', it.src, SRC))}
     ${it.card ? '' : psuEditor(it, r)}`
         : ''
@@ -1108,7 +1108,7 @@ function actions(act, s, b) {
     }
     case 'addRow':
       commit();
-      s.aisle.rows.push({ id: uid(), name: 'Reihe ' + (s.aisle.rows.length + 1), rackIds: [] });
+      s.aisle.rows.push({ id: uid(), name: trf('Reihe {}', s.aisle.rows.length + 1), rackIds: [] });
       renderAll();
       break;
     case 'delRow':

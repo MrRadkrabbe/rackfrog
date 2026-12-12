@@ -448,6 +448,20 @@ $('#menuBtn').onclick = (e) => {
           return false; // stay open so the designs can be compared
         },
       },
+      {
+        html: `<span class="ctxlbl">${ic('info')}Sprache</span><div class="seg full langseg">${[
+          ['de', 'Deutsch'],
+          ['en', 'English'],
+        ]
+          .map(([k, l]) => `<button data-lang-set="${k}" class="${LANG === k ? 'on' : ''}">${l}</button>`)
+          .join('')}</div>`,
+        click: (ev) => {
+          const b = ev.target.closest('[data-lang-set]');
+          if (!b) return false;
+          if (b.dataset.langSet !== LANG) setLang(b.dataset.langSet);
+          return true;
+        },
+      },
       '-',
       [
         'trash',

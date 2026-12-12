@@ -1,6 +1,14 @@
 # Changelog
 
 ## 0.9.0 (Beta)
+- **English user interface:** Deutsch / English in the ⋮ menu; on the first start the browser's language is
+  used. All texts, dialogs and messages are translated, as well as the built-in templates, categories, device
+  types, port kinds, furniture templates and panel type names. Names in your projects stay as they are; names
+  Rackfrog creates (aisles, rows, racks, rooms) follow the language active at that moment ("Rack 01",
+  "Hot aisle 1"). Numbers and dates follow the language.
+- **Excel language:** Settings → Excel export → "Sprache / Language": same as the interface, German or English
+  (sheet names, column headers, status values, notes). The Excel import recognises English Rackfrog exports and
+  reads them like German ones; rack names "Rack 01" are understood as well as "Gestell 01".
 - **Copy racks and furniture:** Ctrl+C / Ctrl+V now also works with a rack or a piece of furniture (with its
   mounting places) selected. Copies keep their patch targets; inside the same project a rack copy is named
   "… (Kopie)", a pasted piece of furniture gets the next free short code (AP2 …).

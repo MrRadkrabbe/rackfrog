@@ -113,7 +113,7 @@ function renderFooter() {
    <span>HE belegt <b>${used}</b> / ${tot}</span><span>${ic('bolt', 'i', 'width:12px;height:12px;vertical-align:-2px')} Elektro <b>${fmtKW(e)} kW</b></span>
    <span>${ic('snow', 'i', 'width:12px;height:12px;vertical-align:-2px')} Klima <b>${fmtKW(k)} kW</b></span><span>SM-Fasern <b>${fib}</b></span>
    ${oi ? `<span style="cursor:pointer;color:var(--warn)" id="footWiz">${ic('wand', 'i', 'width:12px;height:12px;vertical-align:-2px')} Import-Assistent: <b>${oi}</b> offen</span>` : ''}
-   <span class="grow"></span><span>Klima = ${S.settings.klimaFactor.toLocaleString('de-DE')} × Elektro</span><span style="color:var(--text3)">Rackfrog v${APP_VER}</span>`;
+   <span class="grow"></span><span>Klima = ${S.settings.klimaFactor.toLocaleString(LOCALE())} × Elektro</span><span style="color:var(--text3)">Rackfrog v${APP_VER}</span>`;
   const fw = $('#footWiz');
   if (fw) fw.onclick = () => openWizard();
 }

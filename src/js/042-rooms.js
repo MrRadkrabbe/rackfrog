@@ -33,7 +33,7 @@ const ROOM_KINDS = { rack: 'Gestellraum', func: 'Funktionsraum' };
 /** Makes sure a project has rooms and every aisle belongs to one (old projects get one rack room). */
 function ensureRooms(p) {
   if (!Array.isArray(p.rooms) || !p.rooms.length)
-    p.rooms = [{ id: 'room_' + uid(), name: 'Geräteraum', kind: 'rack' }];
+    p.rooms = [{ id: 'room_' + uid(), name: trf('Geräteraum'), kind: 'rack' }];
   const first = p.rooms.find((r) => r.kind === 'rack') || p.rooms[0];
   for (const a of p.aisles || []) if (!a.room || !p.rooms.some((r) => r.id === a.room)) a.room = first.id;
 }
@@ -116,7 +116,7 @@ function addRoom(kind, name) {
   const n = S.rooms.filter((r) => r.kind === kind).length + 1;
   const room = {
     id: 'room_' + uid(),
-    name: name || (kind === 'func' ? 'Funktionsraum ' + n : 'Gestellraum ' + n),
+    name: name || (kind === 'func' ? trf('Funktionsraum {}', n) : trf('Gestellraum {}', n)),
     kind,
   };
   S.rooms.push(room);
@@ -163,13 +163,13 @@ function addFurniture(roomId, tpl) {
     id: uid(),
     room: roomId,
     type: 'furn',
-    name: tpl ? tpl.name.replace(/\s*\([^)]*\)\s*$/, '') : 'Arbeitsplatz ' + short.slice(2),
+    name: tpl ? tr(tpl.name).replace(/\s*\([^)]*\)\s*$/, '') : trf('Arbeitsplatz {}', short.slice(2)),
     short,
     circuits:
       tpl && tpl.circuits
         ? clone(tpl.circuits).map((c) => ({ ...c, id: c.id === 'A' ? 'A' : 'c_' + uid() }))
         : undefined,
-    rows: [{ id: uid(), name: 'Einbauplätze', rackIds: [] }],
+    rows: [{ id: uid(), name: tr('Einbauplätze'), rackIds: [] }],
   };
   if (!a.circuits) delete a.circuits;
   S.aisles.push(a);

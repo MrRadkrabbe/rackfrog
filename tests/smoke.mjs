@@ -58,7 +58,11 @@ const assert = (cond, msg) => {
 const browser = await chromium.launch(
   process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
 );
-const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
+const context = await browser.newContext({
+  viewport: { width: 1600, height: 1000 },
+  acceptDownloads: true,
+  locale: 'de-DE', // the tests read German texts; English is tested separately
+});
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -642,6 +646,37 @@ await test('v0.9: table re-import turns mounting places into furniture', async (
   assert(r.furn === 'AP3:hutze_g/container AP4:hutze_s AP1:container', 'furniture ' + r.furn);
   assert(r.kinds === 'placeform,placeform,placefurn', 'issues ' + r.kinds);
   assert(r.left === 0, 'aisles left');
+});
+
+await test('v0.9: English interface and English Excel export', async () => {
+  const r = await page.evaluate(async () => {
+    setLang('en');
+    await new Promise((res) => setTimeout(res, 50));
+    const ui = {
+      tab: document.querySelector('#viewSeg [data-v=overview]')?.textContent.trim(),
+      t1: tr('{} Gestelle · {} kW'.replace(/\{\}/g, '3')),
+      t2: tr('Kein Platz für 2 HE in G05'),
+      name: trf('Gestell {}', '07'),
+    };
+    // Excel in English: sheet names translated, translated back before reading
+    const wb = new ExcelJS.Workbook();
+    wb.addWorksheet('Geräteliste').getCell(1, 1).value = 'Kategorie';
+    translateWorkbook(wb, (x) => tr(x, 'en'));
+    const en = [wb.worksheets[0].name, wb.worksheets[0].getCell(1, 1).value];
+    const isEn = isEnglishWorkbook(wb);
+    translateWorkbook(wb, trBack);
+    const back = [wb.worksheets[0].name, wb.worksheets[0].getCell(1, 1).value];
+    setLang('de');
+    await new Promise((res) => setTimeout(res, 50));
+    const de = document.querySelector('#viewSeg [data-v=overview]')?.textContent.trim();
+    return { ui, en, isEn, back, de };
+  });
+  assert(r.ui.tab === 'Overview' && r.de === 'Übersicht', 'tab text ' + JSON.stringify(r));
+  assert(r.ui.t1 === '3 racks · 3 kW', 'pattern ' + r.ui.t1);
+  assert(r.ui.t2 === 'No space for 2 RU in G05', 'pattern 2 ' + r.ui.t2);
+  assert(r.ui.name === 'Rack 07', 'name ' + r.ui.name);
+  assert(r.en.join() === 'Device list,Category' && r.isEn, 'excel en ' + r.en);
+  assert(r.back.join() === 'Geräteliste,Kategorie', 'excel back ' + r.back);
 });
 
 await test('no runtime errors', async () => {
