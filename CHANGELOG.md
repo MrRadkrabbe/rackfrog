@@ -9,6 +9,12 @@
   inspector) does this in one step: choose project (and target rack for devices), it opens and pastes. Missing
   rooms are created, clashing rack names are renamed, devices with several supplies get missing circuits by
   name (e.g. "USV").
+- **Table re-import of functional rooms:** "Tabellenlayout neu einlesen" now recognises mounting places and
+  rebuilds furniture and a functional room (named after the sheet or the " - Room" part of the file name).
+  Exports write form and furniture into the place header ("AP1-H1 | 60x30 [Tischhutze schräg · Regietisch]");
+  older exports are read by the place names. The import assistant asks when the form is not clear (H = slanted
+  or straight desk housing) or a place has no furniture (choose one, it is renamed to its scheme). Racks lower
+  than their neighbours (e.g. desk housings) are no longer skipped by the re-import.
 - **Forms without rear side:** switching a mounting place to a form without rear side offers to move rear
   devices to the front (same height if free, else first free space); what does not fit is reported in the
   validation. "Auf Rückseite setzen" is refused for such places.

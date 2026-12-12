@@ -601,6 +601,49 @@ await test('v0.9: rear devices move to the front when a place loses its rear sid
   assert(r === 'F', 'moved to front: ' + r);
 });
 
+await test('v0.9: table re-import turns mounting places into furniture', async () => {
+  const r = await page.evaluate(() => {
+    const mk = (name, place, h) => ({
+      id: uid(),
+      name,
+      width: 60,
+      depth: 30,
+      height: h,
+      items: [],
+      _place: place,
+    });
+    const a = mk('AP3-H1', { form: 'Tischhutze gerade', furn: 'Regietisch' }, 4),
+      b = mk('AP3-C1', null, 12),
+      c = mk('AP4-H1', null, 4),
+      d = mk('Kiste', { form: '', furn: '' }, 9);
+    const res = {
+      racks: Object.fromEntries([a, b, c, d].map((x) => [x.id, x])),
+      aisles: [
+        {
+          id: uid(),
+          name: 'Regietisch',
+          rows: [{ id: uid(), name: 'R', rackIds: [a.id, b.id, c.id, d.id] }],
+        },
+      ],
+      issues: [],
+    };
+    const fx = furnishImport(res);
+    return {
+      furn: fx.furn
+        .map((f) => f.short + ':' + f.rows[0].rackIds.map((id) => res.racks[id].form).join('/'))
+        .join(' '),
+      kinds: res.issues
+        .map((i) => i.kind)
+        .sort()
+        .join(),
+      left: res.aisles.length,
+    };
+  });
+  assert(r.furn === 'AP3:hutze_g/container AP4:hutze_s AP1:container', 'furniture ' + r.furn);
+  assert(r.kinds === 'placeform,placeform,placefurn', 'issues ' + r.kinds);
+  assert(r.left === 0, 'aisles left');
+});
+
 await test('no runtime errors', async () => {
   assert(errors.length === 0, errors.join('; '));
 });

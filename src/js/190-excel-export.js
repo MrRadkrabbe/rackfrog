@@ -440,8 +440,11 @@ async function buildXlsx(roomList, o, fileRoom) {
             ws.getCell(R, cK).font = { bold: true, size: 9 };
             const rl = (rw.name.match(/\d+/) || [''])[0];
             const faceTxt = face && (faces.length > 1 || title) ? ' – ' + sideLabel[face] : '';
-            ws.getCell(R + 1, cD0).value =
-              `${r.name}${rl ? ' R' + rl : ''} |  ${r.width}x${r.depth}${r.func ? ' (' + r.func + ')' : ''}${faceTxt}`;
+            // mounting places carry form and furniture in brackets, so the table re-import can rebuild them
+            const plTxt = isPlace(r) ? ` [${formLabel(r.form)} · ${rackAisle(r)?.name || ''}]` : '';
+            ws.getCell(R + 1, cD0).value = isPlace(r)
+              ? `${r.name} |  ${r.width}x${r.depth}${plTxt}${r.func ? ' (' + r.func + ')' : ''}${faceTxt}`
+              : `${r.name}${rl ? ' R' + rl : ''} |  ${r.width}x${r.depth}${r.func ? ' (' + r.func + ')' : ''}${faceTxt}`;
             ws.mergeCells(R + 1, cD0, R + 1, cD1);
             for (let cc = cBF; cc <= cX; cc++) {
               const x = ws.getCell(R + 1, cc);
