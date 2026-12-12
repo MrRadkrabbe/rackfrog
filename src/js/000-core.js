@@ -11,7 +11,7 @@
  * All files in src/js are concatenated in file-name order into one script by tools/build.mjs.
  * Top-level declarations are therefore shared between files.
  */
-const APP_VER = '0.8.0-beta2';
+const APP_VER = '0.8.0';
 const LOGO = `<svg viewBox="0 0 140 140" class="rflogo" aria-hidden="true"><rect width="140" height="140" rx="30" fill="#16181d"/><rect x="35" y="52" width="70" height="66" rx="7" fill="none" stroke="#fff" stroke-width="6"/><line x1="48" y1="71" x2="92" y2="71" stroke="#4797ff" stroke-width="6" stroke-linecap="round"/><line x1="48" y1="86" x2="92" y2="86" stroke="#4797ff" stroke-width="6" stroke-linecap="round"/><line x1="48" y1="101" x2="80" y2="101" stroke="#4797ff" stroke-width="6" stroke-linecap="round"/><circle cx="49" cy="43" r="12" fill="#16181d" stroke="#fff" stroke-width="6"/><circle cx="91" cy="43" r="12" fill="#16181d" stroke="#fff" stroke-width="6"/><circle cx="51" cy="43" r="4.5" fill="#3ccf8e"/><circle cx="93" cy="43" r="4.5" fill="#3ccf8e"/></svg>`;
 
 /* ======================================================================
@@ -118,6 +118,8 @@ const ICONS = {
   fill: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 14h16"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
+  filedl:
+    '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14.5 3 3 3-3"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   move: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   check: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',

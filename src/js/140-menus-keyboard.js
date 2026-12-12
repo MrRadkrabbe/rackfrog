@@ -415,7 +415,7 @@ $('#menuBtn').onclick = (e) => {
       ['home', 'Zur Startseite (Projekte)', goStart],
       ['file', 'Projekt öffnen (.json)', () => $('#fileJson').click()],
       ['xlimp', 'Excel importieren …', () => $('#fileXlsx').click()],
-      ['copy', 'Projekt sichern (.json)  Strg+S', saveJson],
+      ['filedl', 'Projekt sichern (.json)  Strg+S', saveJson],
       '-',
       ['wand', 'Import-Assistent öffnen', () => openWizard()],
       ['gear', 'Einstellungen …', () => openSettings()],

@@ -35,7 +35,7 @@ function showStart() {
   const rows = list
     .map(
       (e) =>
-        `<div class="st-row st-proj ${e.id === CUR_PID ? 'cur' : ''}" data-st="open" data-pid="${esc(e.id)}"><span class="sti sm">${ic('rack', 'i', 'width:18px;height:18px')}</span><div class="st-rt"><b>${esc(e.name)}${e.id === CUR_PID ? '<em class="st-open">zuletzt geöffnet</em>' : ''}</b><span>${facts(e)}</span></div><span class="st-when">${when(e.savedAt)}</span><span class="st-acts">${pb('rename', 'edit', 'Umbenennen', e.id)}${pb('dup', 'copy', 'Duplizieren', e.id)}${pb('json', 'down', 'Als JSON sichern', e.id)}${pb('del', 'trash', 'Löschen', e.id)}</span><span class="st-go">${ic('right')}</span></div>`,
+        `<div class="st-row st-proj ${e.id === CUR_PID ? 'cur' : ''}" data-st="open" data-pid="${esc(e.id)}"><span class="sti sm">${ic('rack', 'i', 'width:18px;height:18px')}</span><div class="st-rt"><b>${esc(e.name)}${e.id === CUR_PID ? '<em class="st-open">zuletzt geöffnet</em>' : ''}</b><span>${facts(e)}</span></div><span class="st-when">${when(e.savedAt)}</span><span class="st-acts">${pb('rename', 'edit', 'Umbenennen', e.id)}${pb('dup', 'copy', 'Duplizieren', e.id)}${pb('json', 'filedl', 'Als JSON sichern', e.id)}${pb('del', 'trash', 'Löschen', e.id)}</span><span class="st-go">${ic('right')}</span></div>`,
     )
     .join('');
   const used = storageUsed(),

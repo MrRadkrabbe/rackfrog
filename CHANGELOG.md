@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 (Beta)
+## 0.8.0
 - **Several projects:** the start page lists all projects of this browser (rooms, racks, entries, last change)
   and switches between them with one click; new, duplicate, rename, delete (with confirmation) and JSON backup
   per project. "Zur Startseite" in the ⋮ menu saves the open project first. Opening a JSON file or restoring an
