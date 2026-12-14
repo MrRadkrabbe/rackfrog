@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 (Beta)
+## 0.9.0
 - **English user interface:** Deutsch / English in the ⋮ menu; on the first start the browser's language is
   used. All texts, dialogs and messages are translated, as well as the built-in templates, categories, device
   types, port kinds, furniture templates and panel type names. Names in your projects stay as they are; names
