@@ -238,6 +238,19 @@ $('#main').addEventListener('drop', (e) => {
   if (DRAG.kind === 'rack') {
     const rk = e.target.closest('.rack');
     const ad = e.target.closest('.addrack');
+    // racks stay in rack rooms, mounting places in furniture
+    const tRow = rk ? rackLoc(rk.dataset.rack)?.row.id : ad?.dataset.row;
+    const tAisle = tRow && S.aisles.find((a) => a.rows.some((r) => r.id === tRow));
+    if (tAisle && isFurn(tAisle) !== isPlace(S.racks[DRAG.id])) {
+      toast(
+        isFurn(tAisle) ? 'Gestelle lassen sich nicht in Möbel verschieben' : 'Einbauplätze bleiben in Möbeln',
+        'err',
+      );
+      DRAG = null;
+      clearGhosts();
+      renderAll();
+      return;
+    }
     if (rk && rk.dataset.rack !== DRAG.id) {
       commit();
       const loc = rackLoc(rk.dataset.rack);
@@ -282,7 +295,7 @@ $('#main').addEventListener('drop', (e) => {
   }
   if (DRAG.kind === 'tpl') {
     const x = c.cands[0];
-    const it = normItem({ ...clone(DRAG.tpl), id: uid(), u: x.u, side: x.side, half: x.half });
+    const it = itemFromTpl(DRAG.tpl, c.r, { u: x.u, side: x.side, half: x.half });
     it.isNew = it.cat !== 'blank'; // dragged in from the templates = new in the plan
     c.r.items.push(it);
     UI.sel = { t: 'item', id: it.id };

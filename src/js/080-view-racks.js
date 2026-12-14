@@ -45,13 +45,29 @@ function renderRacksView() {
     <span class="grow"></span>
     <button class="btn ghost" data-act="print" title="Gestellblätter drucken / als PDF speichern">${ic('print')}Gestellblatt</button>
   </div><div class="canvas" style="zoom:${z}">`;
+  const room = curRoom();
+  const VA = viewAisles();
+  // "as in the floor plan" orders the aisles of rack rooms; furniture keeps its own order
   const AL =
     UI.rackOrder === 'floor'
-      ? floorCfg()
-          .order.map((id) => S.aisles.find((a) => a.id === id))
-          .filter(Boolean)
-      : S.aisles;
+      ? [
+          ...floorCfg()
+            .order.map((id) => VA.find((a) => a.id === id))
+            .filter(Boolean),
+          ...VA.filter((a) => !floorCfg().order.includes(a.id)),
+        ]
+      : VA;
+  let lastRoom = null;
   for (const a of AL) {
+    if (!room && a.room !== lastRoom) {
+      lastRoom = a.room;
+      const rm = aisleRoom(a);
+      h += `<div class="roomhead">${ic(rm?.kind === 'func' ? 'dt_audio' : 'rack')}<h2>${esc(rm?.name || 'Raum')}</h2><span class="meta">${ROOM_KINDS[rm?.kind] || ''}</span></div>`;
+    }
+    if (isFurn(a)) {
+      h += renderFurniture(a);
+      continue;
+    }
     const sel = UI.sel && UI.sel.t === 'aisle' && UI.sel.id === a.id;
     let e = 0,
       n = 0;
@@ -80,9 +96,35 @@ function renderRacksView() {
     });
     h += '</section>';
   }
-  if (!S.aisles.length)
+  if (room && room.kind === 'func')
+    h += `<button class="addfurn" data-act="addFurn">${ic('plus', 'i', 'width:22px;height:22px')}<span>Möbel hinzufügen</span><small>Arbeitsplatz, Regietisch, Wandgehäuse … – auch aus Vorlagen</small></button>`;
+  else if (!VA.length)
     h += `<div class="empty">Noch keine Gänge angelegt.<br><button class="btn primary" data-act="addAisle" style="margin-top:10px">${ic('plus')}Gang hinzufügen</button></div>`;
   return h + '</div>';
+}
+/** A piece of furniture (functional room): header with circuits, then its mounting places side by side. */
+function renderFurniture(a) {
+  const sel = UI.sel && UI.sel.t === 'aisle' && UI.sel.id === a.id;
+  const places = a.rows[0].rackIds.map((id) => S.racks[id]).filter(Boolean);
+  const e = places.reduce((x, r) => x + rackStats(r, UI.phase).e, 0);
+  const cst = furnCircuitStats(a, UI.phase);
+  const meters =
+    cst.length > 1
+      ? `<div class="furncirc">${cst
+          .map((x) => {
+            const mx = x.c.maxW || 1,
+              col = CIRC_COLORS[cst.indexOf(x) % CIRC_COLORS.length];
+            const on = UI.circHl && UI.circHl.rack === 'furn:' + a.id && UI.circHl.id === x.c.id;
+            return `<div class="meter circ ${on ? 'on' : ''}" data-circ="${esc(x.c.id)}" data-crack="furn:${a.id}" title="Kreis ${esc(x.c.name)}${x.c.src ? ' · ' + esc(x.c.src) : ''}: normal ${fmtW(x.normal)}, bei Ausfall eines anderen Kreises ${fmtW(x.worst)} von ${fmtW(mx)}"><span><i class="cdot" style="background:${col}"></i>${esc(x.c.name)}</span><span class="bar"><i style="width:${Math.min(100, (x.worst / mx) * 100)}%;background:${x.worst > mx ? 'var(--bad)' : col};opacity:.38"></i><i style="width:${Math.min(100, (x.normal / mx) * 100)}%;background:${x.normal > mx ? 'var(--bad)' : col}"></i></span><b>${fmtKW(x.normal)} / ${fmtKW(x.worst)}</b></div>`;
+          })
+          .join('')}</div>`
+      : '';
+  let h = `<section class="aisle furn ${sel ? 'sel' : ''}" data-aisle="${a.id}">
+    <div class="aisle-h" data-act="selAisle"><span class="pill furn">${esc(a.short || 'AP')}</span><h2>${esc(a.name)}</h2><span class="meta">${places.length} Einbauplätze · ${fmtKW(e)} kW${UI.phase === 'ziel' ? ' · Zielzustand' : ''}</span>${meters}</div>
+    <div class="rowwrap"><div class="row" data-row="${a.rows[0].id}">`;
+  for (const r of places) h += renderRack(r);
+  h += `<button class="addrack" data-act="addPlace" data-furn="${a.id}" data-row="${a.rows[0].id}">${ic('plus', 'i', 'width:22px;height:22px')}<span>Einbauplatz</span></button></div></div></section>`;
+  return h;
 }
 let CONFL = null;
 /** Pixel width of a rack. */
@@ -103,7 +145,7 @@ function renderRack(r, opts = {}) {
   const todos = S.todos.filter((t) => !t.done && t.rack === r.id).length;
   const unpl = ph === 'ziel' ? zielMap()[r.id]?.unplaced.length || 0 : 0;
   // power circuits: one meter per circuit (dark = normal load, light up to the load on failure of another circuit)
-  const circ = multiCirc(r) ? circuitStats(r, ph) : null;
+  const circ = multiCirc(r) && !isPlace(r) ? circuitStats(r, ph) : null; // places: shown at the furniture
   const circOver = circ && circ.some((x) => x.c.maxW && x.worst > x.c.maxW);
   const circMeters = circ
     ? circ
@@ -125,9 +167,15 @@ function renderRack(r, opts = {}) {
     <div class="rack-h" draggable="${!opts.print}" data-act="selRack">
       <div class="nm">${ic('rack', 'i', 'width:15px;height:15px;color:var(--text3)')}${esc(r.name)}</div>
       <div class="fn">${esc(r.func || '—')}</div>
-      <div class="dims"><span class="chip">${r.width}×${r.depth} cm</span><span class="chip">${r.height} HE</span>${CONFL && CONFL[r.id] ? `<span class="chip bad cl" data-rconf="${r.id}" title="Konflikte anzeigen">${ic('link', 'i', 'width:11px;height:11px;vertical-align:-1px')} ${CONFL[r.id]} Gegenstelle${CONFL[r.id] > 1 ? 'n' : ''}</span>` : ''}${st.unknown ? `<span class="chip warn cl" data-rconf="${r.id}">${st.unknown}× ? W</span>` : ''}${st.e > r.maxW || circOver ? `<span class="chip bad cl" data-rconf="${r.id}">Überlast</span>` : ''}${todos ? `<span class="chip warn cl" data-rconf="${r.id}">${todos} offen</span>` : ''}${unpl ? `<span class="chip bad">${unpl} Umzug ohne Platz</span>` : ''}</div>
+      <div class="dims">${r.form ? `<span class="chip form">${esc(formLabel(r.form))}</span>` : ''}<span class="chip">${r.width}×${r.depth} cm</span><span class="chip">${r.height} HE</span>${CONFL && CONFL[r.id] ? `<span class="chip bad cl" data-rconf="${r.id}" title="Konflikte anzeigen">${ic('link', 'i', 'width:11px;height:11px;vertical-align:-1px')} ${CONFL[r.id]} Gegenstelle${CONFL[r.id] > 1 ? 'n' : ''}</span>` : ''}${st.unknown ? `<span class="chip warn cl" data-rconf="${r.id}">${st.unknown}× ? W</span>` : ''}${st.e > r.maxW || circOver ? `<span class="chip bad cl" data-rconf="${r.id}">Überlast</span>` : ''}${todos ? `<span class="chip warn cl" data-rconf="${r.id}">${todos} offen</span>` : ''}${unpl ? `<span class="chip bad">${unpl} Umzug ohne Platz</span>` : ''}</div>
     </div><div class="rack-b">`;
-  for (const f of faces) h += renderElev(r, f, faces.length > 1, ph);
+  for (const f of faces)
+    h +=
+      f === 'B' && !hasRear(r)
+        ? faces.length > 1
+          ? ''
+          : `<div class="norear">${esc(formLabel(r.form))} – keine Rückseite</div>`
+        : renderElev(r, f, faces.length > 1 && hasRear(r), ph);
   h += renderPwr(r, ph);
   h += `</div><div class="rack-f">
       <div class="meter"><span>HE</span><span class="bar"><i style="width:${uP}%;background:${col(uP > 95 ? 90 : 0)}"></i></span><b>${st.used}/${r.height}</b></div>
@@ -228,7 +276,8 @@ function patchHtml(it, face) {
 /** True if a circuit of this rack is highlighted and the item has no supply on it (it is dimmed). */
 function circDim(r, it, mode) {
   const h = UI.circHl;
-  if (!h || h.rack !== r.id || mode === 'ghost') return false;
+  if (!h || mode === 'ghost') return false;
+  if (h.rack !== r.id && !(isPlace(r) && h.rack === 'furn:' + rackAisle(r)?.id)) return false;
   if (it.elec == null || it.cat === 'blank' || it.cat === 'patch' || it.cat === 'cable') return true;
   return !psusOf(it, r).some((p) => p.c === h.id);
 }

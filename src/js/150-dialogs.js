@@ -67,6 +67,7 @@ function tplEditor(t) {
     <div class="grid2">${fld('Icon', `<input type="hidden" data-k="icon" value="${esc(x.icon || '')}"><button type="button" class="btn ghost iconbtn" id="tplIcon">${ic(devIcon(x))}<span>${x.icon ? 'Eigenes Icon' : 'Automatisch'}</span></button>`)}<div></div></div>
     <div data-sec="nics"><h4 class="sech">Netzwerkschnittstellen</h4><div id="tplNics"></div></div>
     <div data-sec="power"><h4 class="sech">Leistungsaufnahme</h4><div class="grid3">${fld('Elektro (W)', inp('elec', x.elec, 'number'))}${fld('Klima (W, leer = automatisch)', inp('klima', x.klimaAuto ? '' : x.klima, 'number'))}${fld('Wertquelle', sel('src', x.src, SRC))}</div>
+      <div class="grid3">${fld('Netzteile (Anzahl)', inp('psuN', tplPsuN(x), 'number', 'min="1" max="8"'))}<div class="minihint" style="grid-column:span 2;align-self:end">Beim Einbauen werden die Netzteile reihum auf die Stromkreise verteilt (NT 1 → A, NT 2 → B …).</div></div>
       <div data-sec="active" class="grid2">${fld('Luftstrom', sel('airflow', x.airflow === 'none' ? 'f2b' : x.airflow, AIRFLOW))}<div></div></div></div>
     <div data-sec="patch"><h4 class="sech">Patchfeld</h4><div class="grid2">${fld('Bauart', sel('panel', x.panel || 'block', { block: panelName('block') + ' (6er-Blöcke)', generic: panelName('generic'), breakout: panelName('breakout') }))}${fld('Medium', sel('media', x.media, arrOpts(MEDIA)))}</div>
       <div data-pan="block" class="grid2">${fld('LCDU-Blöcke (je 6)', `<input data-k="zL" type="number" min="0" max="8" value="${x.panel === 'block' ? zL : 8}">`)}${fld('CAT-Blöcke (je 6)', `<input data-k="zC" type="number" min="0" max="8" value="${x.panel === 'block' ? zC : 0}">`)}</div>
@@ -102,7 +103,11 @@ function tplEditor(t) {
             x.klimaAuto = kl == null;
             x.klima = kl;
             x.src = g('src').value;
+            const pn = Math.max(1, Math.min(8, Math.round(num(g('psuN').value) || 1)));
+            if (pn > 1) x.psuN = pn;
+            else delete x.psuN;
           } else {
+            delete x.psuN;
             x.elec = null;
             x.klima = null;
             x.klimaAuto = true;
@@ -143,7 +148,10 @@ function tplEditor(t) {
           const def = (groupOf(x) || CATS[x.cat]).color;
           x.color = col.toLowerCase() === def.toLowerCase() ? '' : col;
           if (isNew) TPL.push(x);
-          else Object.assign(t, x);
+          else {
+            Object.assign(t, x);
+            if (!x.psuN) delete t.psuN;
+          }
           UI.closedCats[x.group ? 'u:' + x.group : x.cat] = false;
           renderTemplates();
           persist();

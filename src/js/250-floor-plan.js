@@ -19,7 +19,7 @@ function floorCfg() {
   f.mirror = f.mirror || {};
   f.doors = f.doors || [];
   f.order = f.order || [];
-  const ids = S.aisles.map((a) => a.id);
+  const ids = S.aisles.filter((a) => !isFurn(a)).map((a) => a.id); // furniture has no floor plan
   f.order = [...f.order.filter((id) => ids.includes(id)), ...ids.filter((id) => !f.order.includes(id))];
   f.doors = f.doors.filter((d) => ids.includes(d.aisle));
   return f;
@@ -124,9 +124,10 @@ function renderFloor() {
     <span><i style="background:rgb(60,207,142)"></i>niedrige Last</span><span><i style="background:#f5a524"></i>&gt; 85 %</span><span><i style="background:#f0525c"></i>über Grenzwert</span>
     <span><i style="background:var(--text);height:4px"></i>Vorderseite</span>
     <span>Gangbreite <input id="aisleW" type="number" value="${aisleW}" style="width:64px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px"> cm</span></div>`;
+  const shown = new Set(viewAisles().map((a) => a.id));
   F.order.forEach((id, k) => {
     const a = S.aisles.find((x) => x.id === id);
-    if (!a) return;
+    if (!a || !shown.has(id)) return;
     const B = floorBlock(a);
     const m = B.m;
     h += `<div class="fblock ${UI.sel && UI.sel.t === 'aisle' && UI.sel.id === a.id ? 'sel' : ''}" data-fblock="${a.id}"><div class="fbh"><span class="pill ${a.type}">${a.type === 'warm' ? 'Warmgang' : 'Kaltgang'}</span><b data-fsel="${a.id}" style="cursor:pointer">${esc(a.name)}</b>

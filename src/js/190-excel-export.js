@@ -41,6 +41,7 @@ function excelDefaults() {
     rowHeight: 17, // minimum height of one rack unit row in the layout sheet (pt)
     layout: 'narrow', // 'narrow' = narrow racks, text wraps (taller rows) | 'wide' = wide racks, no wrapping
     power: 'total', // 'total' = one power column | 'circuits' = one column per power circuit (device list, racks)
+    rooms: 'separate', // 'separate' = one Excel file per room | 'combined' = one file with a layout sheet per room
     padding: 'subtle', // space above/below texts: subtle | clear
     colW: { name: 30, type: 34, note: 18 }, // column widths (characters) of each rack block
     colorBy: 'row', // row | rack | func | cat | status | none
@@ -72,7 +73,7 @@ function excelOpts() {
   };
 }
 /** Builds the export file name from the pattern in the settings. */
-function excelFileName(o = excelOpts()) {
+function excelFileName(o = excelOpts(), room = null) {
   const now = new Date(),
     p2 = (n) => String(n).padStart(2, '0');
   const name = String(o.fileName || '{Projekt}')
@@ -80,7 +81,7 @@ function excelFileName(o = excelOpts()) {
     .replace(/\{Datum\}/gi, `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`)
     .replace(/\{Zeit\}/gi, `${p2(now.getHours())}-${p2(now.getMinutes())}`)
     .replace(/\{Version\}/gi, 'v' + APP_VER);
-  return safeName(name) + '.xlsx';
+  return safeName(room ? `${name} - ${room.name}` : name) + '.xlsx';
 }
 /** '#rrggbb' → 'FFRRGGBB' for ExcelJS. */
 const argbOf = (hex) =>
@@ -124,11 +125,32 @@ const mix = (a, b, t) => {
   );
 };
 
-/** Builds and downloads the Excel export. */
+/**
+ * Builds and downloads the Excel export: the room shown, or – for "all rooms" – one file per room
+ * (or one file with a layout sheet per room, option "Räume: eine gemeinsame Datei").
+ */
 async function exportXlsx() {
   if (typeof ExcelJS === 'undefined') throw Error('ExcelJS nicht geladen');
   const o = excelOpts();
+  const rooms = curRoom() ? [curRoom()] : S.rooms.filter((r) => roomRacks(r.id).length);
+  if (!rooms.length) return toast('Keine Gestelle zum Exportieren', 'err');
+  if (o.rooms === 'combined' || rooms.length === 1)
+    await buildXlsx(rooms, o, S.rooms.length > 1 && rooms.length === 1 ? rooms[0] : null);
+  else for (const r of rooms) await buildXlsx([r], o, r);
+  toast(
+    rooms.length > 1 && o.rooms !== 'combined'
+      ? `${rooms.length} Excel-Dateien exportiert (je Raum eine)`
+      : 'Excel exportiert',
+    'ok',
+  );
+}
+/** Builds one workbook with the given rooms and downloads it; fileRoom adds the room to the file name. */
+async function buildXlsx(roomList, o, fileRoom) {
   const wb = new ExcelJS.Workbook();
+  // aisles / furniture and racks / mounting places of the rooms in this file
+  const XA = S.aisles.filter((a) => roomList.some((r) => r.id === a.room));
+  const XR = XA.flatMap((a) => a.rows.flatMap((rw) => rw.rackIds.map((id) => S.racks[id]).filter(Boolean)));
+  let LA = XA; // aisles of the layout sheet being written
   wb.creator = 'Rackfrog ' + APP_VER;
   wb.created = new Date();
   const thin = { style: 'thin', color: { argb: 'FF9CA3AF' } },
@@ -140,7 +162,7 @@ async function exportXlsx() {
   const F = (formula, result) => (o.sums === 'formula' ? { formula, result } : result);
   const subtle = o.intensity === 'subtle';
   const byGroup = ['row', 'rack', 'func'].includes(o.colorBy);
-  const funcs = [...new Set(rackList().map((r) => r.func || ''))];
+  const funcs = [...new Set(XR.map((r) => r.func || ''))];
 
   /** Header and tint colour of a rack, depending on the colouring mode. */
   const rackColors = (r, rowIdx, rackIdx) => {
@@ -327,8 +349,7 @@ async function exportXlsx() {
     pendingRows = [];
     writeLayoutSheet(ws, faces, title);
     if (o.layout === 'wide' && pendingRows.length) {
-      const maxBlocks =
-        Math.max(1, ...S.aisles.flatMap((a) => a.rows.map((r) => r.rackIds.length))) * faces.length;
+      const maxBlocks = Math.max(1, ...LA.flatMap((a) => a.rows.map((r) => r.rackIds.length))) * faces.length;
       widenColumns(ws, pendingRows, maxBlocks);
       for (const p of pendingRows) fitRowHeights(ws, p.from, p.to, p.blocks, true);
     }
@@ -338,8 +359,7 @@ async function exportXlsx() {
     const sideLabel = { F: 'Vorderseite', B: 'Rückseite' };
     ws.getColumn(1).width = 6;
     ws.getColumn(2).width = 2;
-    const maxBlocks =
-      Math.max(1, ...S.aisles.flatMap((a) => a.rows.map((r) => r.rackIds.length))) * faces.length;
+    const maxBlocks = Math.max(1, ...LA.flatMap((a) => a.rows.map((r) => r.rackIds.length))) * faces.length;
     for (let b = 0; b < maxBlocks; b++) {
       const c = 3 + b * BW;
       ws.getColumn(c).width = 4;
@@ -356,7 +376,7 @@ async function exportXlsx() {
     const sumCells = { e: [], k: [] };
     let gRow = -1;
     rackIdx = -1;
-    for (const a of S.aisles) {
+    for (const a of LA) {
       const aTop = R;
       for (const rw of a.rows) {
         const racks = rw.rackIds.map((id) => S.racks[id]).filter(Boolean);
@@ -789,9 +809,10 @@ async function exportXlsx() {
               ['FF92D050', 'MPO / Breakout-Kassetten – grün'],
               ['FFFFC000', 'aktive Geräte'],
               ...(o.colorBy === 'cat'
-                ? UCATS.filter((c) => rackList().some((r) => r.items.some((it) => it.group === c.id))).map(
-                    (c) => [subtle ? mix(argbOf(c.color), 'FFFFFFFF', 0.5) : argbOf(c.color), c.name],
-                  )
+                ? UCATS.filter((c) => XR.some((r) => r.items.some((it) => it.group === c.id))).map((c) => [
+                    subtle ? mix(argbOf(c.color), 'FFFFFFFF', 0.5) : argbOf(c.color),
+                    c.name,
+                  ])
                 : []),
             ];
     legend.forEach(([c, l], i) => {
@@ -807,34 +828,28 @@ async function exportXlsx() {
       x.font = { bold: true, color: { argb: h } };
     });
   };
-  if (o.sheets.layout) {
-    if (o.rear === 'sheet') {
-      writeLayout(
-        wb.addWorksheet('Gestellplanung', { views: [{ state: 'frozen', xSplit: 1, zoomScale: 85 }] }),
-        ['F'],
-        true,
-      );
+  if (o.sheets.layout)
+    for (const room of roomList) {
+      LA = XA.filter((a) => a.room === room.id);
+      if (!LA.length) continue;
+      // one room per file keeps the classic sheet name (re-import); several rooms get their room name
+      const base = roomList.length > 1 ? sheetName(room.name, wb) : 'Gestellplanung';
+      const view = { views: [{ state: 'frozen', xSplit: 1, zoomScale: 85 }] };
       legendGroups.clear();
-      writeLayout(
-        wb.addWorksheet('Gestellplanung Rückseite', {
-          views: [{ state: 'frozen', xSplit: 1, zoomScale: 85 }],
-        }),
-        ['B'],
-        true,
-      );
-    } else {
-      const faces = o.rear === 'columns' ? ['F', 'B'] : o.rear === 'omit' ? ['F'] : [null];
-      writeLayout(
-        wb.addWorksheet('Gestellplanung', { views: [{ state: 'frozen', xSplit: 1, zoomScale: 85 }] }),
-        faces,
-        false,
-      );
+      if (o.rear === 'sheet') {
+        writeLayout(wb.addWorksheet(base, view), ['F'], true);
+        legendGroups.clear();
+        writeLayout(wb.addWorksheet(sheetName(base + ' Rückseite', wb), view), ['B'], true);
+      } else {
+        const faces = o.rear === 'columns' ? ['F', 'B'] : o.rear === 'omit' ? ['F'] : [null];
+        writeLayout(wb.addWorksheet(base, view), faces, false);
+      }
     }
-  }
+  LA = XA;
 
   // power per circuit: one column per circuit name (option "Elektro je Kreis"), otherwise the total
   const byCirc = o.power === 'circuits';
-  const circNames = byCirc ? [...new Set(rackList().flatMap((r) => circuitsOf(r).map((c) => c.name)))] : [];
+  const circNames = byCirc ? [...new Set(XR.flatMap((r) => circuitsOf(r).map((c) => c.name)))] : [];
   /** Share of a device's load per circuit name (evenly over its supplies). */
   const circShare = (it, r) => {
     const out = Object.fromEntries(circNames.map((n) => [n, null]));
@@ -849,7 +864,8 @@ async function exportXlsx() {
   };
   const gl = wb.addWorksheet('Geräteliste', { views: [{ state: 'frozen', ySplit: 1 }] });
   gl.columns = [
-    ['Gang', 16],
+    ['Raum', 16],
+    ['Gang / Möbel', 16],
     ['Reihe', 10],
     ['Gestell', 14],
     ['Funktion', 22],
@@ -881,7 +897,7 @@ async function exportXlsx() {
     ['Schnittstellen', 40],
     ['Notiz', 40],
   ].map(([header, width]) => ({ header, width }));
-  for (const a of S.aisles)
+  for (const a of XA)
     for (const rw of a.rows)
       for (const id of rw.rackIds) {
         const r = S.racks[id];
@@ -889,6 +905,7 @@ async function exportXlsx() {
         for (const it of [...r.items].sort((x, y) => y.u - x.u)) {
           const p = portsOf(it);
           gl.addRow([
+            aisleRoom(a)?.name || '',
             a.name,
             rw.name,
             r.name,
@@ -937,6 +954,7 @@ async function exportXlsx() {
             it.cards.forEach((c, k) => {
               if (!c) return;
               const row = gl.addRow([
+                aisleRoom(a)?.name || '',
                 a.name,
                 rw.name,
                 r.name,
@@ -975,10 +993,11 @@ async function exportXlsx() {
         }
       }
   styleTable(gl);
-  const racks = rackList();
+  const racks = XR;
   const gs = wb.addWorksheet('Gestelle', { views: [{ state: 'frozen', ySplit: 1 }] });
   gs.columns = [
-    ['Gang', 16],
+    ['Raum', 16],
+    ['Gang / Möbel', 16],
     ['Reihe', 10],
     ['Gestell', 14],
     ['Funktion', 24],
@@ -1002,13 +1021,14 @@ async function exportXlsx() {
       ['Kreis ' + n + ' Grenzwert W', 14],
     ]),
   ].map(([header, width]) => ({ header, width }));
-  for (const a of S.aisles)
+  for (const a of XA)
     for (const rw of a.rows)
       for (const id of rw.rackIds) {
         const r = S.racks[id];
         if (!r) continue;
         const s = rackStats(r);
         gs.addRow([
+          aisleRoom(a)?.name || '',
           a.name,
           rw.name,
           r.name,
@@ -1084,7 +1104,7 @@ async function exportXlsx() {
     ['Ziel', 22],
     ['Status', 20],
   ].map(([header, width]) => ({ header, width }));
-  for (const a of S.aisles)
+  for (const a of XA)
     for (const rw of a.rows)
       for (const id of rw.rackIds) {
         const r = S.racks[id];
@@ -1229,9 +1249,17 @@ async function exportXlsx() {
   const buf = await wb.xlsx.writeBuffer();
   download(
     new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-    excelFileName(o),
+    excelFileName(o, fileRoom),
   );
-  toast('Excel exportiert', 'ok');
+}
+/** Valid, unique worksheet name (max. 31 characters, no []:*?/\). */
+function sheetName(name, wb) {
+  let n = String(name || 'Raum')
+    .replace(/[[\]:*?/\\]/g, '-')
+    .slice(0, 31);
+  let i = 2;
+  while (wb.getWorksheet(n)) n = String(name).slice(0, 27) + ' (' + i++ + ')';
+  return n;
 }
 /** Header style for list sheets. */
 function styleTable(ws) {

@@ -45,7 +45,7 @@ const exceljs = read(join(root, 'node_modules/exceljs/dist/exceljs.min.js'))
   .replace('//# sourceMappingURL=exceljs.min.js.map', '')
   .replace(/<\/script/gi, '<\\/script');
 
-const version = (js.match(/const APP_VER\s*=\s*'([\d.]+)'/) || [])[1];
+const version = (js.match(/const APP_VER\s*=\s*'([\w.-]+)'/) || [])[1];
 if (!version) throw new Error('APP_VER not found in src/js');
 
 // License texts shown in the app (menu ⋮ → "Über Rackfrog / Lizenzen"), so every copy of the page carries them

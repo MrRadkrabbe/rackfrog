@@ -40,6 +40,11 @@ function setSide(side, open) {
   applySides();
   persist();
 }
+$('#roomBtn').onclick = (e) => {
+  e.stopPropagation();
+  if ($('.ctx.roommenu')) return closeCtx();
+  roomMenu(e.currentTarget);
+};
 $('#togLeft').onclick = () => setSide('left', !!UI.leftCollapsed);
 $('#togRight').onclick = () => setSide('right', !!UI.rightCollapsed);
 $$('.sidestrip').forEach((s) => (s.onclick = () => setSide(s.dataset.side, true)));
@@ -68,6 +73,9 @@ function renderAll() {
 /** Header: project name, buttons, counters. */
 function renderHeader() {
   $('#projName').value = S.name;
+  $('#roomLbl').textContent = roomLabel();
+  // functional rooms have no floor plan
+  $('#viewSeg [data-v=floor]').classList.toggle('disabledv', curRoom()?.kind === 'func');
   $$('#viewSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === UI.view));
   $('#undoBtn').disabled = !hist.length;
   $('#redoBtn').disabled = !fut.length;
@@ -101,7 +109,7 @@ function renderFooter() {
   const oi = S.issues.filter((i) => i.status === 'open').length;
   $('#footer').innerHTML =
     `<span><span class="dot" id="saveDot"></span><span id="saveTxt">Lokal gespeichert</span></span>
-   <span>Gänge <b>${S.aisles.length}</b></span><span>Gestelle <b>${racks.length}</b></span>
+   <span>Gänge <b>${S.aisles.filter((a) => !isFurn(a)).length}</b></span>${S.aisles.some(isFurn) ? `<span>Möbel <b>${S.aisles.filter(isFurn).length}</b></span>` : ''}<span>Gestelle <b>${racks.length}</b></span>
    <span>HE belegt <b>${used}</b> / ${tot}</span><span>${ic('bolt', 'i', 'width:12px;height:12px;vertical-align:-2px')} Elektro <b>${fmtKW(e)} kW</b></span>
    <span>${ic('snow', 'i', 'width:12px;height:12px;vertical-align:-2px')} Klima <b>${fmtKW(k)} kW</b></span><span>SM-Fasern <b>${fib}</b></span>
    ${oi ? `<span style="cursor:pointer;color:var(--warn)" id="footWiz">${ic('wand', 'i', 'width:12px;height:12px;vertical-align:-2px')} Import-Assistent: <b>${oi}</b> offen</span>` : ''}
@@ -128,7 +136,7 @@ function updateDatalist() {
     ),
   );
   // external rooms: from all targets plus the project's room list
-  const rooms = new Set(S.extRooms || []);
+  const rooms = new Set([...(S.extRooms || []), ...(S.rooms || []).map((r) => r.name)]);
   rackList().forEach((r) =>
     r.items.forEach((it) =>
       (it.segs || []).forEach((s) => {
