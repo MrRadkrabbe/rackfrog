@@ -332,11 +332,11 @@ function addAisle() {
   const n = S.aisles.filter((x) => !isFurn(x)).length + 1;
   const a = {
     id: uid(),
-    name: 'Warmgang ' + n,
+    name: trf('Warmgang {}', n),
     type: 'warm',
     rows: [
-      { id: uid(), name: 'Reihe ' + (n * 2 - 1), rackIds: [] },
-      { id: uid(), name: 'Reihe ' + n * 2, rackIds: [] },
+      { id: uid(), name: trf('Reihe {}', n * 2 - 1), rackIds: [] },
+      { id: uid(), name: trf('Reihe {}', n * 2), rackIds: [] },
     ],
   };
   // a new aisle belongs to the rack room shown (or the first rack room)
@@ -360,7 +360,7 @@ function nextRackName() {
     const n = rackNo(r);
     if (n < 1e9) m = Math.max(m, n);
   });
-  return 'Gestell ' + String(m + 1).padStart(2, '0');
+  return trf('Gestell {}', String(m + 1).padStart(2, '0'));
 }
 /** Scrolls the selected item into view. */
 function scrollToSel() {

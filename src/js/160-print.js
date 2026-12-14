@@ -58,7 +58,7 @@ function printRacks(ids) {
     const conns = CL.filter((c) => c.a === r.id);
     const todos = S.todos.filter((t) => t.rack === r.id && !t.done);
     h += `<section class="sheet"><h1>${esc(r.name)}${r.func ? ' – ' + esc(r.func) : ''}</h1>
-      <div class="sub">${esc(S.name)} · ${esc(loc?.aisle.name || '')} · ${esc(loc?.row.name || '')} · Stand ${new Date().toLocaleDateString('de-DE')}</div>
+      <div class="sub">${esc(S.name)} · ${esc(loc?.aisle.name || '')} · ${esc(loc?.row.name || '')} · Stand ${new Date().toLocaleDateString(LOCALE())}</div>
       <div class="meta"><span>${r.width}×${r.depth} cm</span><span>${r.height} HE</span><span>${st.used} HE belegt / ${st.free} frei</span><span>Elektro ${fmtW(st.e)}</span><span>Klima ${fmtW(st.k)}</span><span>Grenzwert ${fmtW(r.maxW)}</span><span>${st.fib} SM-Fasern</span></div>
       <div class="els">${renderElev(r, 'F', true, 'ist')}${renderElev(r, 'B', true, 'ist')}${renderPwr(r, 'ist')}</div></section>
       <section class="sheet"><h1 style="font-size:14px">${esc(r.name)} – Verbindungen, offene Punkte, Geräteliste</h1>

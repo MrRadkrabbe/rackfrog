@@ -12,6 +12,8 @@
  * Top-level declarations are therefore shared between files.
  */
 load();
+// language: the stored choice, else the browser's language on first start
+setLang(UI.lang || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en'), true);
 renderAll();
 showStart();
 window.addEventListener('beforeunload', () => {

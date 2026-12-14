@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.9.0
+- **English user interface:** Deutsch / English in the ⋮ menu; on the first start the browser's language is
+  used. All texts, dialogs and messages are translated, as well as the built-in templates, categories, device
+  types, port kinds, furniture templates and panel type names. Names in your projects stay as they are; names
+  Rackfrog creates (aisles, rows, racks, rooms) follow the language active at that moment ("Rack 01",
+  "Hot aisle 1"). Numbers and dates follow the language.
+- **Excel language:** Settings → Excel export → "Sprache / Language": same as the interface, German or English
+  (sheet names, column headers, status values, notes). The Excel import recognises English Rackfrog exports and
+  reads them like German ones; rack names "Rack 01" are understood as well as "Gestell 01".
+- **Copy racks and furniture:** Ctrl+C / Ctrl+V now also works with a rack or a piece of furniture (with its
+  mounting places) selected. Copies keep their patch targets; inside the same project a rack copy is named
+  "… (Kopie)", a pasted piece of furniture gets the next free short code (AP2 …).
+- **Copy into another project:** the clipboard stays when another project is opened, so you can copy, switch
+  via the start page and paste. "In anderes Projekt kopieren …" (context menu of devices and racks, furniture
+  inspector) does this in one step: choose project (and target rack for devices), it opens and pastes. Missing
+  rooms are created, clashing rack names are renamed, devices with several supplies get missing circuits by
+  name (e.g. "USV").
+- **Table re-import of functional rooms:** "Tabellenlayout neu einlesen" now recognises mounting places and
+  rebuilds furniture and a functional room (named after the sheet or the " - Room" part of the file name).
+  Exports write form and furniture into the place header ("AP1-H1 | 60x30 [Tischhutze schräg · Regietisch]");
+  older exports are read by the place names. The import assistant asks when the form is not clear (H = slanted
+  or straight desk housing) or a place has no furniture (choose one, it is renamed to its scheme). Racks lower
+  than their neighbours (e.g. desk housings) are no longer skipped by the re-import.
+- **Forms without rear side:** switching a mounting place to a form without rear side offers to move rear
+  devices to the front (same height if free, else first free space); what does not fit is reported in the
+  validation. "Auf Rückseite setzen" is refused for such places.
+
 ## 0.8.0
 - **Several projects:** the start page lists all projects of this browser (rooms, racks, entries, last change)
   and switches between them with one click; new, duplicate, rename, delete (with confirmation) and JSON backup

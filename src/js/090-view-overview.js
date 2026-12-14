@@ -57,7 +57,7 @@ function renderOverview() {
     <div class="card"><div class="l">${ic('rack')}Gestelle</div><div class="v">${racks.length}</div><div class="sub">${viewAisles().filter((a) => !isFurn(a)).length} Gänge · ${viewAisles().filter(isFurn).length} Möbel${curRoom() ? ' · ' + esc(curRoom().name) : ' · alle Räume'}</div></div>
     <div class="card"><div class="l">${ic('fill')}Höheneinheiten</div><div class="v">${U}<small>/ ${T} HE</small></div><div class="sub">${T ? Math.round((U / T) * 100) : 0} % belegt · ${T - U} HE frei</div></div>
     <div class="card"><div class="l">${ic('bolt')}Elektro gesamt</div><div class="v">${fmtKW(E)}<small>kW</small></div><div class="sub">${maxW ? Math.round((E / maxW) * 100) : 0} % der Gestell-Grenzwerte</div></div>
-    <div class="card"><div class="l">${ic('snow')}Klimalast gesamt</div><div class="v">${fmtKW(K)}<small>kW</small></div><div class="sub">Faktor ${S.settings.klimaFactor.toLocaleString('de-DE')} wenn automatisch</div></div>
+    <div class="card"><div class="l">${ic('snow')}Klimalast gesamt</div><div class="v">${fmtKW(K)}<small>kW</small></div><div class="sub">Faktor ${S.settings.klimaFactor.toLocaleString(LOCALE())} wenn automatisch</div></div>
     <div class="card"><div class="l">${ic('patch')}SM-Fasern</div><div class="v">${F}</div><div class="sub">${ports['LC Duplex'] || 0}× LC-D · ${ports['RJ45'] || 0}× RJ45 · ${ports['MPO8'] || 0}× MPO8</div></div>
     <div class="card"><div class="l">${ic('warn')}Hinweise</div><div class="v" style="color:${W.length ? 'var(--warn)' : 'var(--ok)'}">${W.length}</div><div class="sub">${W.filter((w) => w.lvl === 'bad').length} kritisch${oi ? ` · ${oi} Import offen` : ''}</div></div>
   </div>`;

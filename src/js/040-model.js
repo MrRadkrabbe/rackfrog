@@ -68,17 +68,17 @@ function resolveRack(t) {
     if (!room) return null;
     const xr = parts.slice(1).join(' · ');
     const list = roomRacks(room.id);
-    const m = room.kind === 'rack' && xr.match(/^G(?:estell)?\s*0*(\d+)\b/i);
+    const m = room.kind === 'rack' && xr.match(/^(?:G(?:estell)?|Rack)\s*0*(\d+)\b/i);
     if (m) return list.find((r) => rackNo(r) === +m[1]) || null;
     return list.find((r) => r.name.toLowerCase() === xr.toLowerCase()) || null;
   }
   // G-numbers ("G03") are racks of the rack rooms; other names are looked up everywhere
-  const m = t.match(/^G(?:estell)?\s*0*(\d+)\b/i);
+  const m = t.match(/^(?:G(?:estell)?|Rack)\s*0*(\d+)\b/i);
   if (m) return rackRoomRacks().find((r) => rackNo(r) === +m[1]) || null;
   return rackList().find((r) => r.name.toLowerCase() === t.toLowerCase()) || null;
 }
 /** True if a text looks like a rack reference. */
-const looksRack = (t) => /^G(?:estell)?\s*\d+\b/i.test(String(t || '').trim());
+const looksRack = (t) => /^(?:G(?:estell)?|Rack)\s*\d+\b/i.test(String(t || '').trim());
 /** Target text of an external patch target: "Raum" or "Raum · Gestell" (empty without room). */
 const composeExt = (sg) => {
   const room = String(sg.room || '').trim(),
@@ -472,6 +472,14 @@ function checks() {
             rack: r.id,
             t: `${furn ? furn.name : r.name}: Kreis ${x.c.name} bei Ausfall ${fmtW(x.worst)} – über 85 % des Grenzwerts`,
           });
+    if (!hasRear(r))
+      for (const it of rearOnly(r))
+        W.push({
+          lvl: 'bad',
+          rack: r.id,
+          item: it.id,
+          t: `${it.name}: hinten montiert, ${r.name} (${formLabel(r.form)}) hat keine Rückseite – nach vorne setzen`,
+        });
     for (const it of r.items) {
       if (it.u < 1 || it.u + it.h - 1 > r.height)
         W.push({

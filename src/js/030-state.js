@@ -46,13 +46,13 @@ function defaults() {
 function newProject() {
   const p = {
     version: 2,
-    name: 'Neue Gestellplanung',
+    name: trf('Neue Gestellplanung'),
     settings: defaults(),
     aisles: [],
     racks: {},
     todos: [],
     issues: [],
-    rooms: [{ id: 'room_' + uid(), name: 'Geräteraum', kind: 'rack' }],
+    rooms: [{ id: 'room_' + uid(), name: trf('Geräteraum'), kind: 'rack' }],
   };
   const a = {
     id: uid(),

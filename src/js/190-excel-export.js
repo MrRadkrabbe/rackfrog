@@ -58,6 +58,7 @@ function excelDefaults() {
     sums: 'formula', // formula | values
     freeGrey: false, // grey background for free rack units
     fileName: '{Projekt}', // tokens: {Projekt} {Datum} {Zeit} {Version}
+    lang: 'ui', // language of sheet names and texts: ui (as the interface) | de | en
   };
 }
 /** Excel options of the current project merged with the defaults. */
@@ -151,6 +152,7 @@ async function buildXlsx(roomList, o, fileRoom) {
   const XA = S.aisles.filter((a) => roomList.some((r) => r.id === a.room));
   const XR = XA.flatMap((a) => a.rows.flatMap((rw) => rw.rackIds.map((id) => S.racks[id]).filter(Boolean)));
   let LA = XA; // aisles of the layout sheet being written
+  const XL = o.lang === 'de' || o.lang === 'en' ? o.lang : LANG; // language of this file
   wb.creator = 'Rackfrog ' + APP_VER;
   wb.created = new Date();
   const thin = { style: 'thin', color: { argb: 'FF9CA3AF' } },
@@ -440,8 +442,11 @@ async function buildXlsx(roomList, o, fileRoom) {
             ws.getCell(R, cK).font = { bold: true, size: 9 };
             const rl = (rw.name.match(/\d+/) || [''])[0];
             const faceTxt = face && (faces.length > 1 || title) ? ' – ' + sideLabel[face] : '';
-            ws.getCell(R + 1, cD0).value =
-              `${r.name}${rl ? ' R' + rl : ''} |  ${r.width}x${r.depth}${r.func ? ' (' + r.func + ')' : ''}${faceTxt}`;
+            // mounting places carry form and furniture in brackets, so the table re-import can rebuild them
+            const plTxt = isPlace(r) ? ` [${tr(formLabel(r.form), XL)} · ${rackAisle(r)?.name || ''}]` : '';
+            ws.getCell(R + 1, cD0).value = isPlace(r)
+              ? `${r.name} |  ${r.width}x${r.depth}${plTxt}${r.func ? ' (' + r.func + ')' : ''}${faceTxt}`
+              : `${r.name}${rl ? ' R' + rl : ''} |  ${r.width}x${r.depth}${r.func ? ' (' + r.func + ')' : ''}${faceTxt}`;
             ws.mergeCells(R + 1, cD0, R + 1, cD1);
             for (let cc = cBF; cc <= cX; cc++) {
               const x = ws.getCell(R + 1, cc);
@@ -1238,7 +1243,7 @@ async function buildXlsx(roomList, o, fileRoom) {
       };
       if (o.repeatRows && !/^Gestellplanung/.test(sh.name)) sh.pageSetup.printTitlesRow = '1:1';
       if (o.header) {
-        const now = new Date().toLocaleDateString('de-DE');
+        const now = new Date().toLocaleDateString(LOCALE());
         sh.headerFooter = {
           oddHeader: `&L${(S.name || 'Rackfrog').replace(/&/g, '&&')} – ${sh.name}&R${now}`,
           oddFooter: '&RSeite &P von &N',
@@ -1246,11 +1251,63 @@ async function buildXlsx(roomList, o, fileRoom) {
       }
     } else sh.pageSetup = {};
   });
+  if (XL === 'en') translateWorkbook(wb, (s) => tr(s, 'en'));
   const buf = await wb.xlsx.writeBuffer();
   download(
     new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
     excelFileName(o, fileRoom),
   );
+}
+/**
+ * Translates sheet names, texts and page headers of a workbook (Excel language English, or back to German
+ * before an import). The hidden project sheet is left alone; formulas and numbers stay as they are.
+ */
+function translateWorkbook(wb, fn) {
+  const used = new Set();
+  wb.eachSheet((ws) => {
+    if (ws.name.startsWith('_')) return;
+    let n = String(fn(ws.name))
+      .replace(/[[\]:*?/\\]/g, '-')
+      .slice(0, 31);
+    if (used.has(n.toLowerCase())) n = ws.name;
+    used.add(n.toLowerCase());
+    ws.name = n;
+    const hf = ws.headerFooter;
+    if (hf && hf.oddFooter) hf.oddFooter = fn(hf.oddFooter);
+    ws.eachRow({ includeEmpty: false }, (row) =>
+      row.eachCell({ includeEmpty: false }, (c) => {
+        if (c.isMerged && c.master !== c) return;
+        const v = c.value;
+        if (typeof v === 'string') {
+          const t = fn(v);
+          if (t !== v) c.value = t;
+        } else if (v && Array.isArray(v.richText)) {
+          c.value = { richText: v.richText.map((r) => ({ ...r, text: fn(r.text) })) };
+        }
+      }),
+    );
+  });
+}
+/** True if a workbook looks like an English Rackfrog export (sheet names or the "RU" column marker). */
+function isEnglishWorkbook(wb) {
+  const names = ['Rack layout', 'Rack layout rear', 'Device list', 'Racks', 'Connections', 'Open items'];
+  let en = false;
+  wb.eachSheet((ws) => {
+    if (names.includes(ws.name)) en = true;
+  });
+  if (en) return true;
+  wb.eachSheet((ws) => {
+    if (en || ws.name.startsWith('_')) return;
+    const maxR = Math.min(ws.rowCount, 60),
+      maxC = Math.min(ws.columnCount, 200);
+    for (let r = 1; r <= maxR && !en; r++)
+      for (let c = 1; c <= maxC; c++)
+        if (cText(ws.getCell(r, c)) === 'B/F' && cText(ws.getCell(r, c + 13)) === 'RU') {
+          en = true;
+          break;
+        }
+  });
+  return en;
 }
 /** Valid, unique worksheet name (max. 31 characters, no []:*?/\). */
 function sheetName(name, wb) {

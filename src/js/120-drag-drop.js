@@ -354,14 +354,30 @@ $('#main').addEventListener('mousemove', (e) => {
   const yHe = Math.floor((e.clientY - rect.top) / (rect.height / r.height));
   HOVER = { rack: r.id, face: bay.dataset.face, u: Math.max(1, Math.min(r.height, r.height - yHe)) };
 });
-/** Ctrl+C: copies the selection. */
-function copySel() {
+/**
+ * Ctrl+C: copies the selected devices – or, with a rack or a piece of furniture selected, that one
+ * (see transfer.js). The clipboard stays when another project is opened.
+ */
+function copySel(silent) {
   const ids = selIds();
-  if (!ids.length) return false;
-  const its = ids.map((id) => findItem(id).item);
-  const base = Math.min(...its.map((i) => i.u));
-  CLIP = { items: its.map((i) => ({ ...clone(i), du: i.u - base })), side0: its[0].side };
-  toast(`${ids.length} Gerät(e) kopiert`, 'ok');
+  if (!ids.length) return copyStruct(silent);
+  const its = ids.map((id) => findItem(id));
+  const base = Math.min(...its.map((x) => x.item.u));
+  CLIP = {
+    kind: 'items',
+    pid: CUR_PID,
+    items: its.map(({ item, rack }) => ({
+      ...clone(item),
+      du: item.u - base,
+      // circuits of the supplies by name, to find or create them in another project
+      _ps: psusOf(item, rack).map((p) => {
+        const c = circuitsOf(rack).find((x) => x.id === p.c) || {};
+        return { name: c.name || 'A', maxW: c.maxW ?? null, src: c.src || '' };
+      }),
+    })),
+    side0: its[0].item.side,
+  };
+  if (!silent) toast(`${ids.length} Gerät(e) kopiert`, 'ok');
   return true;
 }
 /** True if a group of items fits at the given positions. */
@@ -380,6 +396,8 @@ function pasteClip() {
     toast('Zwischenablage ist leer', 'err');
     return;
   }
+  if (CLIP.kind === 'rack' || CLIP.kind === 'furn') return pasteStruct();
+  const cross = CLIP.pid !== CUR_PID; // from another project: targets and circuits are kept
   const top = Math.max(...CLIP.items.map((i) => i.du + i.h - 1));
   const mk = (r, base, face) =>
     CLIP.items.map((i, k) => ({
@@ -415,8 +433,10 @@ function pasteClip() {
   commit();
   const nids = [];
   CLIP.items.forEach((i, k) => {
-    const n = cloneItem(i);
+    const n = cross ? cloneItemKeep(i) : cloneItem(i);
     delete n.du;
+    delete n._ps;
+    if (cross) mapSupplies(n, i._ps, r);
     Object.assign(n, { u: cands[k].u, side: cands[k].side });
     r.items.push(n);
     nids.push(n.id);

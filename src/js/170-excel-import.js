@@ -18,6 +18,8 @@ $('#fileXlsx').onchange = async (e) => {
   try {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(await f.arrayBuffer());
+    // English exports are translated back first, so the reader only needs to know the German layout
+    if (isEnglishWorkbook(wb)) translateWorkbook(wb, trBack);
     const hid = wb.getWorksheet('_rackfrog') || wb.getWorksheet('_gestellplan'); // '_gestellplan' = exports up to v0.1
     if (hid) {
       const txt = [];
@@ -115,6 +117,9 @@ function chooseSheet(wb, fname) {
             if (rearWs && rearWs !== wsI)
               res = mergeRearRacks(res, parseSheet(prep(rearWs), { ownExport, rear: true }));
             temp.forEach((t) => wb.removeWorksheet(t.id));
+            // mounting places (functional rooms) become furniture in a functional room
+            const fx = furnishImport(res);
+            const roomName = importRoomName(pick, fname);
             if (STARTED) commit();
             else {
               // imported from the start page: always a new project
@@ -124,19 +129,25 @@ function chooseSheet(wb, fname) {
             if (mode === 'replace' || !STARTED) {
               S.aisles = res.aisles;
               S.racks = res.racks;
-              S.rooms = [];
+              S.rooms =
+                fx && !res.aisles.length ? [{ id: 'room_' + uid(), name: roomName, kind: 'func' }] : [];
               ensureRooms(S);
-              UI.room = S.rooms[0].id;
+              UI.room = (fx ? addImportedFurniture(fx.furn, roomName) : S.rooms[0]).id;
               S.name = fname.replace(/\.xlsx?m?$/i, '');
               S.todos = [];
               S.issues = res.issues;
               S.connAck = {};
             } else {
               // added to the rack room shown (or the first rack room)
-              const target = curRoom()?.kind === 'rack' ? curRoom() : S.rooms.find((r) => r.kind === 'rack');
-              res.aisles.forEach((a) => (a.room = target ? target.id : S.rooms[0].id));
+              let target = curRoom()?.kind === 'rack' ? curRoom() : S.rooms.find((r) => r.kind === 'rack');
+              if (!target && res.aisles.length) {
+                target = { id: 'room_' + uid(), name: trf('Geräteraum'), kind: 'rack' };
+                S.rooms.push(target);
+              }
+              res.aisles.forEach((a) => (a.room = target.id));
               S.aisles.push(...res.aisles);
               Object.assign(S.racks, res.racks);
+              if (fx) UI.room = addImportedFurniture(fx.furn, roomName).id;
               S.issues = [...S.issues.filter((i) => i.status === 'open'), ...res.issues];
             }
             markStarted();
@@ -244,7 +255,9 @@ function fillKey(cell) {
 }
 /** True if a cell has a border on a side. */
 const hasB = (cell, side) => !!(cell.border && cell.border[side] && cell.border[side].style);
-const RACK_RE = /^(Gestell\s*\d+)\s*(R\s*\d+)?\s*(?:\|\s*(\d+)\s*[x×]\s*(\d+))?\s*(?:\((.*)\))?/i;
+/** Header of a mounting place in a Rackfrog export: "AP1-H1 |  60x30 [Tischhutze schräg · Regietisch] (func)". */
+const PLACE_HDR_RE = /^(.+?)\s*\|\s*(\d+)\s*[x×]\s*(\d+)\s*(?:\[([^\]]*)\])?\s*(?:\((.*)\))?\s*$/;
+const RACK_RE = /^((?:Gestell|Rack)\s*\d+)\s*(R\s*\d+)?\s*(?:\|\s*(\d+)\s*[x×]\s*(\d+))?\s*(?:\((.*)\))?/i;
 /** Locates rack header blocks in the sheet. */
 function findHeaders(ws) {
   const hs = [];
@@ -256,17 +269,19 @@ function findHeaders(ws) {
       const t = cText(row.getCell(c));
       if (!t) continue;
       const left = cText(row.getCell(c - 1)).toUpperCase();
-      const isG = /^Gestell\s*\d+/i.test(t),
+      const isG = /^(?:Gestell|Rack)\s*\d+/i.test(t),
         isBF = left === 'B/F',
         isK = cText(row.getCell(c + 3)) === 'Klima' && t !== 'B/F' && t.length > 1;
       if (!(isG || isBF || isK)) continue;
       let ok = false;
-      for (let k = 1; k <= 3; k++) {
+      // racks lower than their neighbours in the same row start with empty unit rows (e.g. desk housings)
+      for (let k = 1; k <= (isBF ? 61 : 3); k++) {
         const v = ws.getCell(r + k, c + 2).value;
         if (typeof v === 'number') {
           ok = true;
           break;
         }
+        if (k > 3 && v != null && v !== '') break; // only empty unit rows above a lower rack
       }
       if (ok) hs.push({ r, c, t });
     }
@@ -676,7 +691,7 @@ function parseSheet(ws, opts = {}) {
     const ar = aisleRanges.find((a) => r >= a.top && r <= a.bottom);
     const key = ar ? ar.name + '@' + ar.top : 'Import';
     if (!aisleById[key]) {
-      const name = ar ? titleCase(ar.name) : 'Importierte Gestelle';
+      const name = ar ? titleCase(ar.name) : tr('Importierte Gestelle');
       aisleById[key] = { id: uid(), name, type: /kalt/i.test(name) ? 'cold' : 'warm', rows: [], _rk: {} };
       aisles.push(aisleById[key]);
     }
@@ -689,7 +704,7 @@ function parseSheet(ws, opts = {}) {
     const c = h.c;
     const rack = {
       id: uid(),
-      name: m ? m[1].replace(/\s+/, ' ').replace(/^Gestell(\d)/i, 'Gestell $1') : h.t,
+      name: m ? m[1].replace(/\s+/, ' ').replace(/^(Gestell|Rack)(\d)/i, '$1 $2') : h.t,
       func: m && m[5] ? m[5].trim() : '',
       width: m && m[3] ? +m[3] : S.settings.defaultWidth,
       depth: m && m[4] ? +m[4] : S.settings.defaultDepth,
@@ -699,6 +714,17 @@ function parseSheet(ws, opts = {}) {
       items: [],
       _rear: isRear,
     };
+    if (!m) {
+      const pm = h.t.replace(/\s*[–-]\s*(Vorderseite|Rückseite)\s*$/i, '').match(PLACE_HDR_RE);
+      if (pm) {
+        rack.name = pm[1].trim();
+        rack.width = +pm[2];
+        rack.depth = +pm[3];
+        rack.func = pm[5] ? pm[5].trim() : '';
+        const [fl, fn] = (pm[4] || '').split(' · ');
+        rack._place = { form: (fl || '').trim(), furn: (fn || '').trim() };
+      }
+    }
     if (m && m[3] && +m[3] > 300) {
       rack.width = Math.round(+m[3] / 10);
       rack.depth = Math.round(+m[4] / 10);
@@ -1088,7 +1114,7 @@ function parseSheet(ws, opts = {}) {
     if (!aisle._rk[rkey]) {
       const rw = {
         id: uid(),
-        name: m && m[2] ? 'Reihe ' + m[2].replace(/\D/g, '') : 'Reihe ' + (aisle.rows.length + 1),
+        name: m && m[2] ? trf('Reihe {}', m[2].replace(/\D/g, '')) : trf('Reihe {}', aisle.rows.length + 1),
         rackIds: [],
       };
       aisle._rk[rkey] = rw;

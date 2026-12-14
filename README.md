@@ -16,6 +16,7 @@ Your data stays on your computer (browser storage and the files you save).
 
 - **Racks, aisles and rows** – width, depth, height in rack units (HE), hot/cold aisles, floor plan with doors.
 - **Rooms** – several rooms per project: rack rooms and functional rooms (e.g. control rooms) with furniture such as workplaces and control desks; mounting places as desk housing, container, wall cabinet or stand rack (AP1-H1, AP1-C1 …), furniture templates, targets across rooms.
+- **German and English** – interface language switchable in the ⋮ menu, Excel export language set separately in the settings; English exports can be read back.
 - **Several projects** – project list on the start page with switching, duplicating, renaming, deleting and a browser storage meter.
 - **Devices** – front or rear mounting, full or partial depth, full, ½ or ⅓ width, electrical and cooling load, status, vendor badge, device type icon.
 - **Card frames** – frames with up to 8 slots; cards are separate devices and add up to the frame's load.
@@ -66,6 +67,8 @@ src/
   styles/               base.css (theme, layout), components.css (rack, patch panels, dialogs …)
   js/                   application code, concatenated in file-name order into ONE script
     000-core.js         constants, helpers, icons, version
+    004-lang-en.js      English texts (German text → English text)
+    005-i18n.js         language switch, translation of the page, the dialogs and the Excel files
     010-vendors.js      vendor list, device types
     020-templates.js    default templates, item normalisation, conversion of old data
     030-state.js        project state, browser storage, undo/redo
@@ -77,8 +80,10 @@ src/
     080-view-racks.js   rack view
     100-inspector.js    inspector (right side)
     120-drag-drop.js    drag & drop, clipboard, multi-selection
+    125-transfer.js     copying racks and furniture, also into another project
     155-settings.js     settings dialog (project, import abbreviations, Excel options)
     170-excel-import.js Excel import
+    175-import-rooms.js table re-import of functional rooms (mounting places → furniture)
     190-excel-export.js Excel export
     210-patch-view.js   patch panel detail view
     …                   (every file starts with a short description)
@@ -86,6 +91,8 @@ tools/build.mjs         build script
 tools/make-example.mjs  regenerates the example Excel file
 tests/smoke.mjs         end-to-end tests
 ```
+
+The code writes German texts; `src/js/004-lang-en.js` maps them to English (`{}` marks a variable part). When you change or add a German text, add or update its English entry there.
 
 The version number lives in `APP_VER` in `src/js/000-core.js`; the build file name follows it.
 

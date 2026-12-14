@@ -18,7 +18,7 @@ function showStart() {
   el.classList.remove('hidden');
   const list = [...PIDX.list].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
   const when = (t) =>
-    t ? new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–';
+    t ? new Date(t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }) : '–';
   const tile = (k, icn, t, s) =>
     `<button class="stile" data-st="${k}"><span class="sti">${ic(icn, 'i', 'width:22px;height:22px')}</span><b>${t}</b><span>${s}</span></button>`;
   const pb = (k, icn, t, id) =>
@@ -105,7 +105,7 @@ function startDone() {
 function newPlanDialog() {
   const st = defaults();
   const body = `<div>
-   ${fld('Projektname', `<input data-n="name" value="Neue Gestellplanung">`)}
+   ${fld('Projektname', `<input data-n="name" value="${esc(trf('Neue Gestellplanung'))}">`)}
    <div class="grid3">${fld('Anzahl Gänge', `<input data-n="aisles" type="number" min="1" max="8" value="2">`)}${fld('Reihen je Gang', `<input data-n="rows" type="number" min="1" max="4" value="2">`)}${fld('Gestelle je Reihe', `<input data-n="racks" type="number" min="1" max="9" value="4">`)}</div>
    ${fld('Gangtyp', `<div class="seg full" id="npType"><button data-t="warm" class="on">Warmgang</button><button data-t="cold">Kaltgang</button></div>`)}
    <div class="grid2">${fld('Breite (cm)', `<input data-n="width" type="number" step="10" value="${st.defaultWidth}">`)}${fld('Tiefe (cm)', `<input data-n="depth" type="number" step="10" value="${st.defaultDepth}">`)}</div>
@@ -124,7 +124,7 @@ function newPlanDialog() {
           RK = Math.max(1, Math.min(9, num(g('racks')) || 4));
         const p = {
           version: 2,
-          name: g('name') || 'Neue Gestellplanung',
+          name: g('name') || trf('Neue Gestellplanung'),
           settings: Object.assign(defaults(), {
             defaultWidth: num(g('width')) || 60,
             defaultDepth: num(g('depth')) || 120,
@@ -139,13 +139,18 @@ function newPlanDialog() {
         };
         let rowNo = 0;
         for (let a = 1; a <= A; a++) {
-          const ai = { id: uid(), name: (type === 'warm' ? 'Warmgang ' : 'Kaltgang ') + a, type, rows: [] };
+          const ai = {
+            id: uid(),
+            name: trf(type === 'warm' ? 'Warmgang {}' : 'Kaltgang {}', a),
+            type,
+            rows: [],
+          };
           for (let r = 0; r < RW; r++) {
             rowNo++;
-            const rw = { id: uid(), name: 'Reihe ' + rowNo, rackIds: [] };
+            const rw = { id: uid(), name: trf('Reihe {}', rowNo), rackIds: [] };
             for (let k = 1; k <= RK; k++) {
               const nr = (rowNo - 1) * 10 + k;
-              rw.rackIds.push(mkRack(p, 'Gestell ' + String(nr).padStart(2, '0')).id);
+              rw.rackIds.push(mkRack(p, trf('Gestell {}', String(nr).padStart(2, '0'))).id);
             }
             ai.rows.push(rw);
           }

@@ -23,7 +23,7 @@ const dist = readdirSync(join(root, 'dist'))
 const browser = await chromium.launch(
   process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
 );
-const page = await (await browser.newContext({ acceptDownloads: true })).newPage();
+const page = await (await browser.newContext({ acceptDownloads: true, locale: 'de-DE' })).newPage();
 await page.goto(pathToFileURL(join(root, 'dist', dist)).href);
 await page.waitForTimeout(500);
 await page.evaluate(() => {

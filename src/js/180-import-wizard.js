@@ -23,6 +23,8 @@ const KIND = {
   note: { l: 'Hinweis / Frage', bulk: 'Alle als offenen Punkt', primary: 'Als offenen Punkt übernehmen' },
   move: { l: 'Umzug', bulk: 'Alle als Umzug markieren', primary: 'Als Umzug markieren' },
   info: { l: 'Info', bulk: 'Alle bestätigen', primary: 'Verstanden' },
+  placeform: { l: 'Bauform', bulk: 'Alle Vorschläge übernehmen', primary: 'Bauform übernehmen' },
+  placefurn: { l: 'Möbel-Zuordnung', bulk: 'Alle so lassen', primary: 'Zuordnen' },
 };
 let WZ = { cur: null, filter: 'open' };
 /** Opens the import assistant. */
@@ -152,6 +154,29 @@ function wizFields(is, r, it) {
   if (is.kind === 'move' && it)
     return `<div class="grid2">${f('Zielgestell', i('moveTo', is.data.target || it.moveTo, 'text', 'list="dlRacks" placeholder="z. B. G33"'))}${f('Ziel-HE (optional)', i('moveU', it.moveU, 'number', 'min="1" placeholder="auto"'))}</div>`;
   if (is.kind === 'note') return f('Text des offenen Punkts', i('text', is.data.text || ''));
+  const sl = (k, opts, cur) =>
+    `<select data-w="${k}" style="background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px;width:100%">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  if (is.kind === 'placeform' && r)
+    return f(
+      'Bauform',
+      sl(
+        'form',
+        Object.entries(PLACE_FORMS).map(([k, x]) => [k, x.l]),
+        r.form || is.data.form,
+      ),
+    );
+  if (is.kind === 'placefurn' && r) {
+    const room = rackRoom(r);
+    const fs = S.aisles.filter((a) => isFurn(a) && a.room === room?.id);
+    return f(
+      'Möbel',
+      sl(
+        'furn',
+        fs.map((a) => [a.id, `${a.name} (${a.short})`]),
+        rackAisle(r)?.id,
+      ),
+    );
+  }
   if (is.kind === 'height' && r)
     return f('Soll-Höhe (HE)', i('to', is.data.to || S.settings.defaultHeight, 'number', 'min="1" max="60"'));
   return '';
@@ -254,6 +279,26 @@ function fixIssue(is, act, vals, silent) {
     case 'note': {
       if (act === 'primary' || act === 'bulk')
         addTodo((vals && vals.text) || is.data.text, r?.id, it?.id, 'import');
+      break;
+    }
+    case 'placeform': {
+      if (act !== 'primary' && act !== 'bulk') break;
+      const f = (vals && vals.form) || r.form || is.data.form;
+      if (PLACE_FORMS[f]) r.form = f;
+      break;
+    }
+    case 'placefurn': {
+      if (act !== 'primary') break;
+      const to = S.aisles.find((a) => a.id === vals?.furn);
+      const from = rackAisle(r);
+      if (!to || to === from) break;
+      from.rows[0].rackIds = from.rows[0].rackIds.filter((id) => id !== r.id);
+      to.rows[0].rackIds.push(r.id);
+      const nn = nextPlaceName(to, r.form);
+      renamePlaceTargets(r, r.name, nn);
+      r.name = nn;
+      // an emptied piece of furniture (the import's collection) is removed
+      if (!from.rows[0].rackIds.length) S.aisles = S.aisles.filter((a) => a !== from);
       break;
     }
     case 'move': {
