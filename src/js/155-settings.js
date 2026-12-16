@@ -78,6 +78,7 @@ function renderSettings() {
     project: 'Projekt',
     import: 'Bauarten & Kürzel',
     cats: 'Kategorien',
+    ports: 'Ports & Kabel',
     excel: 'Excel-Export',
   });
   let h = `<div style="margin-bottom:16px">${tabs}</div>`;
@@ -89,6 +90,16 @@ function renderSettings() {
       <div class="grid2">${sRow('Standard-Breite (cm)', sNum('p:defaultWidth', st.defaultWidth, 'step="10"'))}${sRow('Standard-Tiefe (cm)', sNum('p:defaultDepth', st.defaultDepth, 'step="10"'))}</div>`;
   } else if (SET_TAB === 'cats') {
     h += catsSettingsHtml();
+  } else if (SET_TAB === 'ports') {
+    const pn = portNameSet(),
+      d = portNameDefaults();
+    h += `<div class="wctx" style="margin:0 0 12px">Gilt für dieses Projekt und wird mit ihm gespeichert. Namen von Ports im Gerät, in Patchfeldern und Kassetten – Platzhalter: {B} Block, {P} Port im Block, {N} laufende Nummer, {K} Kassette, {G} Gruppe, {L} LC-Port.</div>
+      <div class="setpanel"><div class="setpanel-h">Switches und Router</div>
+        ${sRow('Präfix der Ports', sTxt('n:sw', pn.sw, d.sw), 'Port 1 heißt dann ' + esc(pn.sw) + '1, ein Breakout ' + esc(pn.sw) + '1/1 bis /4. Je Schnittstelle im Inspector änderbar.')}</div>
+      <div class="setpanel"><div class="setpanel-h">Patchfelder</div>
+        <div class="grid2">${sRow('Blocksystem', sTxt('n:block', pn.block, d.block), 'Beispiel: ' + esc(fillPortPat(pn.block, { B: 3, P: 4, N: 16 })))}${sRow('Generisches Patchfeld', sTxt('n:generic', pn.generic, d.generic), 'Beispiel: ' + esc(fillPortPat(pn.generic, { B: 1, P: 7, N: 7 })))}</div></div>
+      <div class="setpanel"><div class="setpanel-h">Breakout-Kassetten</div>
+        <div class="grid2">${sRow('LC-Port vorne', sTxt('n:cass', pn.cass, d.cass), 'Beispiel: ' + esc(fillPortPat(pn.cass, { K: 2, G: 1, L: 3 })))}${sRow('MPO hinten', sTxt('n:mpo', pn.mpo, d.mpo), 'Beispiel: ' + esc(fillPortPat(pn.mpo, { K: 2, G: 1 })))}</div></div>`;
   } else if (SET_TAB === 'import') {
     const lbl = st.panelLabels || {};
     const row = (k, ph) => `<div class="setpanel"><div class="setpanel-h">${esc(PANELS[k])}</div>
@@ -161,6 +172,9 @@ function setSetting(key, val) {
   if (grp === 'p') {
     if (val == null) return;
     S.settings[path] = val;
+  } else if (grp === 'n') {
+    S.settings.portNames = { ...(S.settings.portNames || {}), [path]: String(val ?? '') };
+    if (!S.settings.portNames[path].trim()) delete S.settings.portNames[path];
   } else if (grp === 'l') {
     S.settings.panelLabels = { ...(S.settings.panelLabels || {}), [path]: String(val || '').trim() };
   } else if (grp === 'x') {

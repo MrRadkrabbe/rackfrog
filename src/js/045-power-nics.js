@@ -177,9 +177,11 @@ function nicGroups(it) {
 }
 /** Text of the interfaces for Excel and tooltips: "2× SFP28 MoIP Amber, 1× RJ45 Management". */
 function nicText(it) {
-  return nicsOf(it)
+  const t = nicsOf(it)
     .map((x) => `${x.n}× ${x.form} ${portKind(x.kind).name}`)
     .join(', ');
+  const tx = typeof txText === 'function' ? txText(it) : '';
+  return tx ? `${t} (${tx})` : t;
 }
 /** Compact port strip for a device in the rack view: coloured port symbols grouped by kind; long groups show a count. */
 function nicStrip(it) {
@@ -196,51 +198,9 @@ function nicStrip(it) {
     .join('');
   return `<div class="nics" title="${esc(nicText(it))}">${html}</div>`;
 }
-/**
- * SVG front view of the interfaces: ports grouped by kind, the kind's name above each group.
- * Groups flow left to right and wrap to a new line when wider than maxW (drawing units ≈ mm);
- * a group with many ports wraps its ports into several rows.
- */
+/** SVG front view of the interfaces (see portPanelSvg in ports.js). */
 function nicSvg(it, maxW = 160, pxPerUnit = 1.8) {
-  const gs = nicGroups(it);
-  if (!gs.length) return '';
-  const gap = 2.2,
-    groupGap = 8,
-    labelH = 7,
-    rowH = 13.5,
-    pad = 3;
-  let g = '',
-    x = pad,
-    y = pad,
-    lineH = 0,
-    W = 0;
-  for (const grp of gs) {
-    const k = portKind(grp.kind);
-    const pw = Math.max(...grp.ports.map((f) => PORT_FORMS[f].w)) + gap;
-    const perRow = Math.max(1, Math.min(grp.ports.length, Math.floor((maxW - 2 * pad + gap) / pw)));
-    const rows = Math.ceil(grp.ports.length / perRow);
-    const label = k.name + (grp.ports.length > 1 ? ` · ${grp.ports.length}` : '');
-    // the group is at least as wide as its label, so short groups do not cut their name
-    const w = Math.max(Math.min(grp.ports.length, perRow) * pw - gap, label.length * 2.35);
-    if (x > pad && x + w > maxW - pad) {
-      x = pad;
-      y += lineH + 4;
-      lineH = 0;
-    }
-    g += `<text x="${x + w / 2}" y="${y + 4.6}" font-size="4.2" font-weight="700" fill="${k.color}" text-anchor="middle">${esc(label)}</text><line x1="${x}" y1="${y + 6}" x2="${x + w}" y2="${y + 6}" stroke="${k.color}" stroke-width=".5"/>`;
-    grp.ports.forEach((f, i) => {
-      const px = x + (i % perRow) * pw,
-        py = y + labelH + Math.floor(i / perRow) * rowH;
-      g +=
-        nicPortSvg(f, px, py, k.color) +
-        `<text x="${px + PORT_FORMS[f].w / 2}" y="${py + PORT_FORMS[f].h + 3.2}" font-size="2.6" fill="#8b8e96" text-anchor="middle">${i + 1}</text>`;
-    });
-    lineH = Math.max(lineH, labelH + rows * rowH);
-    x += w + groupGap;
-    W = Math.max(W, x - groupGap + pad);
-  }
-  const H = y + lineH + pad - 2;
-  return `<svg class="nicsvg" viewBox="0 0 ${W} ${H}" width="${Math.round(W * pxPerUnit)}" font-family="Lato,Inter,Segoe UI,Arial,sans-serif"><rect x="0" y="0" width="${W}" height="${H}" rx="1.5" fill="#26282d"/>${g}</svg>`;
+  return portPanelSvg(it, { maxW, px: pxPerUnit });
 }
 /** SVG of one port: RJ45 with latch notch, SFP cage, wider QSFP cage; outlined in the kind's colour. */
 function nicPortSvg(f, x, y, col) {
@@ -248,16 +208,4 @@ function nicPortSvg(f, x, y, col) {
   if (f === 'RJ45')
     return `<rect x="${x}" y="${y}" width="${p.w}" height="${p.h}" rx=".8" fill="#0f1012" stroke="${col}" stroke-width=".8"/><rect x="${x + p.w / 2 - 2.2}" y="${y + p.h - 2.4}" width="4.4" height="2" fill="${col}" opacity=".85"/><rect x="${x + 1.6}" y="${y + 1.4}" width="${p.w - 3.2}" height="1" fill="#3a3d44"/>`;
   return `<rect x="${x}" y="${y}" width="${p.w}" height="${p.h}" rx=".6" fill="#0f1012" stroke="${col}" stroke-width=".8"/><rect x="${x + 1.3}" y="${y + 1.3}" width="${p.w - 2.6}" height="${p.h - 2.6}" rx=".4" fill="none" stroke="#4a4d55" stroke-width=".4"/>${f.startsWith('QSFP') ? `<rect x="${x + 2.4}" y="${y + p.h / 2 - 0.5}" width="${p.w - 4.8}" height="1" fill="#3a3d44"/>` : ''}`;
-}
-/** Large view of the interfaces of a device (double click on the drawing in the inspector). */
-function openNicView(id) {
-  const f = findItem(id);
-  if (!f) return;
-  const it = f.item;
-  modal(
-    `${ic('dt_switch', 'i', 'vertical-align:-3px')} Schnittstellen – ${esc(it.name)}`,
-    `<div class="wctx" style="margin-bottom:10px">${esc(f.rack.name)} · HE ${it.u}${it.h > 1 ? '–' + (it.u + it.h - 1) : ''} · ${esc(nicText(it))}</div><div class="nicbig">${nicSvg(it, 290, 2.6)}</div>`,
-    [{ label: 'Schließen', primary: true }],
-    true,
-  );
 }

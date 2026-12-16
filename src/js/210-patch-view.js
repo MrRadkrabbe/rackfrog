@@ -191,8 +191,9 @@ function pvBlock(it, X0, UW, HE, o) {
         const cx = x + gap + (k % 3) * (pw + gap),
           cy = ry[k < 3 ? 0 : 1];
         g +=
-          `<text x="${cx + pw / 2}" y="${cy - 0.9}" font-size="2.5" fill="#a4a7ae" text-anchor="middle">${k + 1}</text>` +
-          (cat ? rj45(cx, cy) : lcd(cx, cy, sfc));
+          `<g class="ppt" data-pport="${i}:${k}"><title>${esc(o.pn?.get(`${i}:${k}`) || '')}</title><text x="${cx + pw / 2}" y="${cy - 0.9}" font-size="2.5" fill="#a4a7ae" text-anchor="middle">${k + 1}</text>` +
+          (cat ? rj45(cx, cy) : lcd(cx, cy, sfc)) +
+          '</g>';
       }
     } else
       g += `<text x="${x + w / 2}" y="${y + h / 2 + 2.5}" font-size="3.4" fill="#6f727a" text-anchor="middle">leer</text>`;
@@ -228,8 +229,9 @@ function pvBreakout(it, X0, UW, HE, rear, o) {
         g += `<rect data-grp="${gr}" x="${x + 0.6}" y="${ry - 0.9}" width="${w - 1.2}" height="10.9" rx=".8" fill="${gsel ? 'rgba(71,151,255,.16)' : 'rgba(0,0,0,0)'}" stroke="${gsel ? '#4797ff' : 'none'}" stroke-width=".5"/><rect x="${x + 0.9}" y="${ry}" width="1.4" height="9.4" rx=".5" fill="${stCol(segSt(s, gr))}" pointer-events="none"><title>${esc(PSTATUS[segSt(s, gr)].l)}</title></rect><text x="${x + 3}" y="${ry + 6.6}" font-size="3.2" fill="#e9eaee" font-weight="800" pointer-events="none">G${gr + 1}</text>`;
         if (rear) {
           g +=
+            `<g class="ppt" data-pport="${i}:${gr}:mpo"><title>${esc(o.pn?.get(`${i}:${gr}:mpo`) || '')}</title>` +
             mpoS(x + 12, ry + 0.7) +
-            `<text x="${x + 28}" y="${ry + 6.2}" font-size="2.6" fill="#a4a7ae">MPO8 · 4× LCDU</text>`;
+            `<text x="${x + 28}" y="${ry + 6.2}" font-size="2.6" fill="#a4a7ae">MPO8 · 4× LCDU</text></g>`;
         } else {
           const pw = 13.4,
             x0 = x + 10.5,
@@ -237,8 +239,9 @@ function pvBreakout(it, X0, UW, HE, rear, o) {
           for (let k = 0; k < 4; k++) {
             const cx = x0 + k * step + 2.6;
             g +=
-              `<text x="${cx - 1.2}" y="${ry + 6.2}" font-size="2.5" fill="#a4a7ae" text-anchor="end">${k + 1}</text>` +
-              lcd(cx, ry, fiberCol(it, s));
+              `<g class="ppt" data-pport="${i}:${gr}:${k}"><title>${esc(o.pn?.get(`${i}:${gr}:${k}`) || '')}</title><text x="${cx - 1.2}" y="${ry + 6.2}" font-size="2.5" fill="#a4a7ae" text-anchor="end">${k + 1}</text>` +
+              lcd(cx, ry, fiberCol(it, s)) +
+              '</g>';
           }
         }
       }
@@ -299,7 +302,7 @@ function pvGeneric(it, X0, UW, HE, o) {
         if (k >= n) break;
         const cx = x + c * step + (step - (pw + 2.2) * sc) / 2,
           cy = 7 + rr * band + Math.max(0, (band - sh * sc) / 2) + 1.2;
-        g += `<g transform="translate(${cx} ${cy}) scale(${sc})"><text x="${pw / 2}" y="-.9" font-size="2.5" fill="#a4a7ae" text-anchor="middle">${nr + k}</text>${port}</g>`;
+        g += `<g class="ppt" data-pport="${i}:${k}" transform="translate(${cx} ${cy}) scale(${sc})"><title>${esc(o.pn?.get(`${i}:${k}`) || '')}</title><text x="${pw / 2}" y="-.9" font-size="2.5" fill="#a4a7ae" text-anchor="middle">${nr + k}</text>${port}</g>`;
       }
     nr += n;
     x += gw + gap;
@@ -310,6 +313,7 @@ function pvGeneric(it, X0, UW, HE, o) {
 /** Complete detail SVG of a patch panel. */
 function pvSvg(it, rear, o) {
   ensureSlots(it);
+  o = { ...o, pn: new Map(panelPorts(it).map((p) => [p.key, p.name])) };
   const W = 482.6,
     HE = 44.45,
     H = it.h * HE;

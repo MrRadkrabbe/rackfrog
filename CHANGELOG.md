@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0 (Beta)
+- **Single ports:** the network interfaces of a device become single ports with names. Switches and routers
+  use Cisco names ("Eth1/1" …); prefix and first number can be set per interface row (inspector and
+  template) and the default prefix in Settings → Ports & cables.
+- **Port editor** (double-click the port drawing or "Ports & Transceiver …"): click ports (Shift = range,
+  Ctrl/⌘ = single), set the transceiver, the state (free / reserved / defective) and a note.
+- **Transceivers** (single mode, Cisco): QDD-400G-DR4-S (breakout 4×100G), QSFP-100G-PSM4-S (4×25G),
+  QSFP-4X10G-LR-S (4×10G), their partners QSFP-100G-DR-S, SFP-25G-LR-S, SFP-10G-LR and further LC optics. Only
+  optics that fit the port form are offered. A breakout optic splits the port into Eth1/1/1 … Eth1/1/4.
+- **Port drawing:** ports in the order of the interface rows with their name range, LED for a fitted
+  transceiver, "4×25G" for breakout, dashed frame for reserved, red cross for defective, tooltip with all data.
+- **Patch panel ports:** every port of a block, generic segment and cassette (LC front, MPO rear) has a name;
+  the patterns are set in Settings → Ports & cables ("B{B}-{P}", "{N}", "K{K}-G{G}-{L}", "K{K}-G{G}-MPO").
+  The detail view shows the name on hover.
+
 ## 0.9.0
 - **English user interface:** Deutsch / English in the ⋮ menu; on the first start the browser's language is
   used. All texts, dialogs and messages are translated, as well as the built-in templates, categories, device

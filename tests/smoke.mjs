@@ -679,6 +679,60 @@ await test('v0.9: English interface and English Excel export', async () => {
   assert(r.back.join() === 'Geräteliste,Kategorie', 'excel back ' + r.back);
 });
 
+await test('v0.10: Cisco port names, transceivers with breakout, panel port names', async () => {
+  const r = await page.evaluate(() => {
+    const sw = normItem({
+      name: 'Port-Test',
+      cat: 'network',
+      devtype: 'switch',
+      u: 1,
+      h: 1,
+      nics: [
+        { n: 4, form: 'QSFP28', kind: 'moipA' },
+        { n: 2, form: 'QSFP-DD', kind: 'moipB' },
+        { n: 1, form: 'RJ45', kind: 'mgmt', pre: 'mgmt' },
+      ],
+    });
+    setPortProps(sw, ['g0.0'], { tx: 'QSFP-100G-PSM4-S' });
+    setPortProps(sw, ['g0.1'], { st: 'res' });
+    const ps = portsOf(sw);
+    const bk = normItem({
+      name: 'K',
+      cat: 'patch',
+      panel: 'breakout',
+      h: 1,
+      segs: [{ conn: 'CASS', n: 12, target: '' }],
+    });
+    const bl = normItem({
+      name: 'B',
+      cat: 'patch',
+      panel: 'block',
+      h: 1,
+      segs: [
+        { conn: '', n: 0 },
+        { conn: 'LCDU', n: 6 },
+      ],
+    });
+    return {
+      names: ps.map((p) => p.name).join(),
+      sub: ps[0].sub.map((x) => x.name).join(),
+      fits: txFor('QSFP-DD').includes('QDD-400G-DR4-S') && !txFor('SFP28').includes('QSFP-100G-PSM4-S'),
+      st: ps[1].st,
+      tx: txText(sw),
+      cass: panelPorts(bk)
+        .slice(0, 5)
+        .map((p) => p.name)
+        .join(),
+      block: panelPorts(bl).map((p) => p.name)[0],
+    };
+  });
+  assert(r.names === 'Eth1/1,Eth1/2,Eth1/3,Eth1/4,Eth1/5,Eth1/6,mgmt1', 'names ' + r.names);
+  assert(r.sub === 'Eth1/1/1,Eth1/1/2,Eth1/1/3,Eth1/1/4', 'breakout ' + r.sub);
+  assert(r.fits && r.st === 'res' && r.tx === '1× QSFP-100G-PSM4-S', 'tx ' + JSON.stringify(r));
+  assert(r.cass === 'K1-G1-1,K1-G1-2,K1-G1-3,K1-G1-4,K1-G1-MPO', 'cassette ' + r.cass);
+  assert(r.block === 'B2-1', 'block ' + r.block);
+});
+
 await test('no runtime errors', async () => {
   assert(errors.length === 0, errors.join('; '));
 });

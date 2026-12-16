@@ -75,6 +75,7 @@ src/
     032-projects.js     project list, one storage slot per project, start page actions
     042-rooms.js        rooms, furniture, mounting places, furniture templates
     045-power-nics.js   power circuits, power supplies, network interfaces
+    047-ports.js        single ports, Cisco names, transceivers and breakout, port editor
     040-model.js        placement, collisions, power, patch counts, connections, validation
     060-widths-frames.js  ½/⅓ widths, card frames, range selection, connector symbols
     080-view-racks.js   rack view

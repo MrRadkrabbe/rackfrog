@@ -170,7 +170,7 @@ function tplEditor(t) {
       tnics
         .map(
           (n, i) =>
-            `<div class="nicrow"><input type="number" min="0" max="128" data-tn="${i}" data-nf="n" value="${n.n}"><select data-tn="${i}" data-nf="form">${forms.map((f) => `<option ${f === n.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-tn="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === n.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select><button type="button" class="minibtn" data-tndel="${i}">${ic('x', 'i', 'width:13px;height:13px')}</button></div>`,
+            `<div class="nicrow"><input type="number" min="0" max="128" data-tn="${i}" data-nf="n" value="${n.n}"><select data-tn="${i}" data-nf="form">${forms.map((f) => `<option ${f === n.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-tn="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === n.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select><button type="button" class="minibtn" data-tndel="${i}">${ic('x', 'i', 'width:13px;height:13px')}</button><input class="nicpre" data-tn="${i}" data-nf="pre" value="${esc(n.pre ?? '')}" placeholder="Präfix" title="Präfix der Portnamen, z. B. Eth1/ (leer = Standard)"><input class="nicstart" type="number" min="1" data-tn="${i}" data-nf="start" value="${n.start ?? ''}" placeholder="auto" title="Erste Portnummer (leer = fortlaufend)"></div>`,
         )
         .join('') + `<button type="button" class="btn ghost" data-tnadd>${ic('plus')}Schnittstelle</button>`;
   };
@@ -180,7 +180,11 @@ function tplEditor(t) {
     const t = e.target;
     if (!t.dataset.tn) return;
     const n = tnics[+t.dataset.tn];
-    n[t.dataset.nf] = t.dataset.nf === 'n' ? Math.max(0, Math.min(128, Math.round(+t.value || 0))) : t.value;
+    const f = t.dataset.nf;
+    if (f === 'n') n.n = Math.max(0, Math.min(128, Math.round(+t.value || 0)));
+    else if (f === 'pre') t.value === '' ? delete n.pre : (n.pre = t.value);
+    else if (f === 'start') +t.value > 0 ? (n.start = Math.round(+t.value)) : delete n.start;
+    else n[f] = t.value;
   });
   nicBox.addEventListener('click', (e) => {
     if (e.target.closest('[data-tnadd]')) {

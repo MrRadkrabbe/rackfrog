@@ -1038,6 +1038,9 @@ function actions(act, s, b) {
       break;
     case 'nicView':
       break;
+    case 'portEdit':
+      openNicView(s.item.id);
+      break;
     case 'resetColor':
       commit();
       s.item.color = '';
@@ -1340,14 +1343,17 @@ function psuEditor(it, r) {
 function nicEditor(it) {
   const forms = Object.keys(PORT_FORMS);
   const kinds = portKinds();
-  return `${nicsOf(it).length ? `<div class="nicview" data-act="nicView" title="Doppelklick: groß anzeigen">${nicSvg(it)}</div>` : ''}${(
+  const dpre = defaultPortPre(it);
+  return `${nicsOf(it).length ? `<div class="nicview" data-act="nicView" title="Doppelklick: Ports bearbeiten">${nicSvg(it)}</div>` : ''}${(
     it.nics || []
   )
     .map(
       (x, i) =>
-        `<div class="nicrow"><input type="number" min="0" max="128" data-nic="${i}" data-nf="n" value="${x.n ?? ''}" title="Anzahl"><select data-nic="${i}" data-nf="form">${forms.map((f) => `<option ${f === x.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-nic="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === x.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}<option value="__newkind">＋ Neue Art …</option></select><button class="minibtn" data-act="delNic" data-i="${i}" title="Zeile entfernen">${ic('x', 'i', 'width:13px;height:13px')}</button></div>`,
+        `<div class="nicrow"><input type="number" min="0" max="128" data-nic="${i}" data-nf="n" value="${x.n ?? ''}" title="Anzahl"><select data-nic="${i}" data-nf="form">${forms.map((f) => `<option ${f === x.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-nic="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === x.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}<option value="__newkind">＋ Neue Art …</option></select><button class="minibtn" data-act="delNic" data-i="${i}" title="Zeile entfernen">${ic('x', 'i', 'width:13px;height:13px')}</button><input class="nicpre" data-nic="${i}" data-nf="pre" value="${esc(x.pre ?? '')}" placeholder="${esc(dpre || 'Präfix')}" title="Präfix der Portnamen (leer = ${esc(dpre || 'keins')})"><input class="nicstart" type="number" min="1" data-nic="${i}" data-nf="start" value="${x.start ?? ''}" placeholder="auto" title="Erste Portnummer (leer = fortlaufend)"></div>`,
     )
-    .join('')}<button class="btn ghost" data-act="addNic">${ic('plus')}Schnittstelle</button>`;
+    .join(
+      '',
+    )}<div class="nicbtns"><button class="btn ghost" data-act="addNic">${ic('plus')}Schnittstelle</button>${nicsOf(it).length ? `<button class="btn ghost" data-act="portEdit">${ic('edit')}Ports & Transceiver …</button>` : ''}</div>${txText(it) ? `<div class="wctx">${esc(txText(it))}</div>` : ''}`;
 }
 /** Dialog for a new port kind; calls back with its id. */
 function newPortKindDialog(done) {
@@ -1389,6 +1395,15 @@ $('#inspector').addEventListener('input', (e) => {
     const x = s0.item.nics?.[+t.dataset.nic];
     if (x) x.n = Math.max(0, Math.min(128, Math.round(+t.value || 0)));
     renderMainSoon();
+  } else if (t.dataset.nic && s0?.item && (t.dataset.nf === 'pre' || t.dataset.nf === 'start')) {
+    const x = s0.item.nics?.[+t.dataset.nic];
+    if (!x) return;
+    if (t.dataset.nf === 'pre') {
+      if (t.value === '') delete x.pre;
+      else x.pre = t.value;
+    } else if (+t.value > 0) x.start = Math.round(+t.value);
+    else delete x.start;
+    renderMainSoon();
   }
 });
 $('#inspector').addEventListener('change', (e) => {
@@ -1400,7 +1415,7 @@ $('#inspector').addEventListener('change', (e) => {
     it.psus[+t.dataset.psu].c = t.value;
     flushSnap();
     renderAll();
-  } else if (t.dataset.nic && s0?.item && t.dataset.nf !== 'n') {
+  } else if (t.dataset.nic && s0?.item && !['n', 'pre', 'start'].includes(t.dataset.nf)) {
     const x = s0.item.nics?.[+t.dataset.nic];
     if (!x) return;
     if (t.value === '__newkind') {
