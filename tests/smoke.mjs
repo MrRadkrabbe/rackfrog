@@ -695,7 +695,7 @@ await test('v0.10: Cisco port names, transceivers with breakout, panel port name
     });
     setPortProps(sw, ['g0.0'], { tx: 'QSFP-100G-PSM4-S' });
     setPortProps(sw, ['g0.1'], { st: 'res' });
-    const ps = portsOf(sw);
+    const ps = devPorts(sw);
     const bk = normItem({
       name: 'K',
       cat: 'patch',

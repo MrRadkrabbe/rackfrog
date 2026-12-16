@@ -14,6 +14,8 @@
 - **Patch panel ports:** every port of a block, generic segment and cassette (LC front, MPO rear) has a name;
   the patterns are set in Settings → Ports & cables ("B{B}-{P}", "{N}", "K{K}-G{G}-{L}", "K{K}-G{G}-MPO").
   The detail view shows the name on hover.
+- Fix (beta2): a name clash in beta1 broke the port counts of patch panels (chips below the rack, Excel import
+  and export); the build now refuses two top-level functions with the same name.
 
 ## 0.9.0
 - **English user interface:** Deutsch / English in the ⋮ menu; on the first start the browser's language is

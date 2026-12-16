@@ -40,6 +40,15 @@ const js = listDir(join(src, 'js'), '.js')
   .map((f) => `/* ==== ${f} ==== */\n` + stripNotice(read(join(src, 'js', f))))
   .join('\n');
 
+// Top-level functions share one script: a second function with the same name would silently replace the first.
+{
+  const seen = new Map();
+  for (const m of js.matchAll(/^(?:async )?function (\w+)\(/gm)) {
+    if (seen.has(m[1])) throw new Error(`Duplicate top-level function "${m[1]}" – rename one of them`);
+    seen.set(m[1], true);
+  }
+}
+
 // Third-party library: ExcelJS browser build (MIT, see THIRD_PARTY_LICENSES.txt)
 const exceljs = read(join(root, 'node_modules/exceljs/dist/exceljs.min.js'))
   .replace('//# sourceMappingURL=exceljs.min.js.map', '')

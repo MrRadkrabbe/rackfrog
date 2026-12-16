@@ -71,7 +71,7 @@ const defaultPortPre = (it) => (['switch', 'router'].includes(it.devtype) ? port
  * [{ key, name, form, kind, gi, i, tx, st, note, sub: [{ key, name, speed, partner }] }].
  * Numbers continue per prefix unless a row has its own start number.
  */
-function portsOf(it) {
+function devPorts(it) {
   const out = [],
     next = {},
     dpre = defaultPortPre(it);
@@ -113,7 +113,7 @@ function portsOf(it) {
 /** Port (or breakout sub-port) of a device by key, with the name: { port, sub, name }. */
 function portByKey(it, key) {
   const base = String(key).split('.').slice(0, 2).join('.');
-  const p = portsOf(it).find((x) => x.key === base);
+  const p = devPorts(it).find((x) => x.key === base);
   if (!p) return null;
   const sub = key === base ? null : p.sub.find((s) => s.key === key) || null;
   if (key !== base && !sub) return null;
@@ -133,7 +133,7 @@ function setPortProps(it, keys, props) {
 /** Short text of the transceivers of a device: "4× QSFP-100G-PSM4-S, 2× SFP-10G-LR". */
 function txText(it) {
   const c = {};
-  for (const p of portsOf(it)) if (p.tx) c[p.tx] = (c[p.tx] || 0) + 1;
+  for (const p of devPorts(it)) if (p.tx) c[p.tx] = (c[p.tx] || 0) + 1;
   return Object.entries(c)
     .map(([k, n]) => `${n}× ${k}`)
     .join(', ');
@@ -218,7 +218,7 @@ function portPanelSvg(it, opts = {}) {
   const maxW = opts.maxW || 160,
     px = opts.px || 1.8,
     sel = opts.sel || new Set();
-  const ps = portsOf(it);
+  const ps = devPorts(it);
   if (!ps.length) return '';
   const groups = [];
   for (const p of ps) {
@@ -314,7 +314,7 @@ function renderPE() {
   const f = PE && findItem(PE.id);
   if (!body || !f) return;
   const it = f.item,
-    ps = portsOf(it);
+    ps = devPorts(it);
   PE.sel = new Set([...PE.sel].filter((k) => ps.some((p) => p.key === k)));
   const sel = ps.filter((p) => PE.sel.has(p.key));
   const forms = [...new Set(sel.map((p) => p.form))];
@@ -376,13 +376,13 @@ function peClick(e) {
   if (!f) return;
   const a = e.target.closest('[data-pea]');
   if (a) {
-    PE.sel = a.dataset.pea === 'all' ? new Set(portsOf(f.item).map((p) => p.key)) : new Set();
+    PE.sel = a.dataset.pea === 'all' ? new Set(devPorts(f.item).map((p) => p.key)) : new Set();
     return renderPE();
   }
   const g = e.target.closest('[data-port]');
   if (!g) return;
   const k = g.dataset.port;
-  const ps = portsOf(f.item).map((p) => p.key);
+  const ps = devPorts(f.item).map((p) => p.key);
   if (e.shiftKey && PE.anchor) {
     const [i, j] = [ps.indexOf(PE.anchor), ps.indexOf(k)].sort((x, y) => x - y);
     PE.sel = new Set(ps.slice(i, j + 1));
