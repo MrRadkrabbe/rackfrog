@@ -25,6 +25,8 @@
 - **Cisco Nexus templates:** 9332D-GX2B, 93600CD-GX, 93180YC-FX3, 93108TC-FX3P, 9348GC-FX3 with their port
   layout, mgmt0 and two power supplies (power as an estimate). They are added once to the templates of the
   browser.
+- **QSFP-DD ports (beta4)** take all three breakout optics: QDD-400G-DR4-S, QSFP-100G-PSM4-S and
+  QSFP-4X10G-LR-S (QSFP-DD is backwards compatible with QSFP28 and QSFP+), and QSFP-40G-LR4.
 - Fix (beta2): a name clash in beta1 broke the port counts of patch panels (chips below the rack, Excel import
   and export); the build now refuses two top-level functions with the same name.
 

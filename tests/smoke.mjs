@@ -716,7 +716,12 @@ await test('v0.10: Cisco port names, transceivers with breakout, panel port name
     return {
       names: ps.map((p) => p.name).join(),
       sub: ps[0].sub.map((x) => x.name).join(),
-      fits: txFor('QSFP-DD').includes('QDD-400G-DR4-S') && !txFor('SFP28').includes('QSFP-100G-PSM4-S'),
+      fits:
+        ['QDD-400G-DR4-S', 'QSFP-100G-PSM4-S', 'QSFP-4X10G-LR-S'].every((t) =>
+          txFor('QSFP-DD').includes(t),
+        ) &&
+        !txFor('SFP28').includes('QSFP-100G-PSM4-S') &&
+        !txFor('QSFP28').includes('QDD-400G-DR4-S'),
       st: ps[1].st,
       tx: txText(sw),
       cass: panelPorts(bk)

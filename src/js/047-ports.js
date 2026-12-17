@@ -19,7 +19,8 @@
  */
 
 /**
- * Transceivers (all single mode). bo = breakout into n sub-ports of speed with the partner optic on the other end.
+ * Transceivers (all single mode). QSFP-DD cages also take QSFP28 and QSFP+ optics (backwards compatible),
+ * a QSFP-DD optic does not fit a QSFP28 or QSFP+ cage. bo = breakout into n sub-ports of speed with the partner optic on the other end.
  * conn = connector on the optic: LC duplex, MPO-12 or RJ45.
  */
 const TX_TYPES = {
@@ -32,7 +33,7 @@ const TX_TYPES = {
   'QDD-400G-FR4-S': { forms: ['QSFP-DD'], speed: 400, conn: 'LC' },
   'QDD-400G-LR4-S': { forms: ['QSFP-DD'], speed: 400, conn: 'LC' },
   'QSFP-100G-PSM4-S': {
-    forms: ['QSFP28'],
+    forms: ['QSFP28', 'QSFP-DD'],
     speed: 100,
     conn: 'MPO-12',
     bo: { n: 4, speed: 25, partner: 'SFP-25G-LR-S' },
@@ -40,12 +41,12 @@ const TX_TYPES = {
   'QSFP-100G-DR-S': { forms: ['QSFP28', 'QSFP-DD'], speed: 100, conn: 'LC' },
   'QSFP-100G-LR4-S': { forms: ['QSFP28', 'QSFP-DD'], speed: 100, conn: 'LC' },
   'QSFP-4X10G-LR-S': {
-    forms: ['QSFP+', 'QSFP28'],
+    forms: ['QSFP+', 'QSFP28', 'QSFP-DD'],
     speed: 40,
     conn: 'MPO-12',
     bo: { n: 4, speed: 10, partner: 'SFP-10G-LR' },
   },
-  'QSFP-40G-LR4': { forms: ['QSFP+', 'QSFP28'], speed: 40, conn: 'LC' },
+  'QSFP-40G-LR4': { forms: ['QSFP+', 'QSFP28', 'QSFP-DD'], speed: 40, conn: 'LC' },
   'SFP-25G-LR-S': { forms: ['SFP28'], speed: 25, conn: 'LC' },
   'SFP-10G-LR': { forms: ['SFP+', 'SFP28'], speed: 10, conn: 'LC' },
   'GLC-LH-SMD': { forms: ['SFP', 'SFP+'], speed: 1, conn: 'LC' },
