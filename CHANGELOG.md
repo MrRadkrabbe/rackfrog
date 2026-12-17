@@ -25,6 +25,16 @@
 - **Cisco Nexus templates:** 9332D-GX2B, 93600CD-GX, 93180YC-FX3, 93108TC-FX3P, 9348GC-FX3 with their port
   layout, mgmt0 and two power supplies (power as an estimate). They are added once to the templates of the
   browser.
+- **Patch cables (beta5):** "Patchen …" (rack inspector or right-click on the rack) opens the patch view of a
+  rack: all devices with ports one below the other at the same scale – switches as front panel, patch panels
+  and cassettes (front LC, rear MPO) as in the detail view. Drag a port onto another one, or click one and
+  then the other; cables hang as curves in the colour of the port kind (dashed while planned).
+- **Checks when connecting:** port already in use, connectors that do not match (LC / MPO-12 / RJ45 / SC),
+  no transceiver fitted, different speeds, defective or reserved ports.
+- **Cable data:** number from a pattern (Settings → Ports & cables, e.g. "K-{Nr:4}" or
+  "{GestellA}-{PortA}/{GestellB}-{PortB}"), type, length (suggested from the height difference plus slack,
+  rounded to standard lengths, or entered by hand), state (planned / laid / measured) and note. Cables of a
+  deleted device are removed.
 - **QSFP-DD ports (beta4)** take all three breakout optics: QDD-400G-DR4-S, QSFP-100G-PSM4-S and
   QSFP-4X10G-LR-S (QSFP-DD is backwards compatible with QSFP28 and QSFP+), and QSFP-40G-LR4.
 - Fix (beta2): a name clash in beta1 broke the port counts of patch panels (chips below the rack, Excel import

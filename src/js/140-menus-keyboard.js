@@ -120,6 +120,7 @@ $('#main').addEventListener('contextmenu', (e) => {
     const r = S.racks[rk.dataset.rack];
     items = [
       ['print', 'Gestellblatt (PDF)', () => printRacks([r.id])],
+      ['cable', 'Patchen …', () => openCablingView(r.id)],
       ...(isPlace(r) ? [] : [['copy', 'Gestell duplizieren', () => actions('dupRack', { rack: r })]]),
       ...(isPlace(r)
         ? []

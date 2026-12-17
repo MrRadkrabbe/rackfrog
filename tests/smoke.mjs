@@ -761,6 +761,50 @@ await test('v0.10: Nexus templates and front panel', async () => {
   assert(r.first === 'Eth1/33,Eth1/34,Eth1/1' && r.mgmt === 'mgmt0', 'names ' + JSON.stringify(r));
 });
 
+await test('v0.10: patch cables between ports with checks and numbering', async () => {
+  const r = await page.evaluate(() => {
+    const rack = rackRoomRacks()[0];
+    const sw = itemFromTpl(
+      TPL.find((x) => x.id === 'tpl_n9k_93180yc_fx3'),
+      rack,
+      { u: 46, side: 'F' },
+    );
+    sw.u = 46;
+    rack.items = rack.items.filter((i) => !(i.u >= 46 && i.u <= 46));
+    rack.items.push(sw);
+    setPortProps(sw, ['g0.0'], { tx: 'SFP-25G-LR-S' });
+    const pp = normItem({
+      name: 'C-Panel',
+      cat: 'patch',
+      panel: 'block',
+      h: 1,
+      u: 45,
+      side: 'F',
+      segs: [
+        { conn: 'LCDU', n: 6, target: '' },
+        { conn: 'CAT', n: 6, target: '' },
+      ],
+    });
+    rack.items = rack.items.filter((i) => i.u !== 45);
+    rack.items.push(pp);
+    S.settings.cableNo = 'P-{Nr:3}';
+    const n0 = cablesOf().length;
+    const c = addCable({ item: sw.id, port: 'g0.0' }, { item: pp.id, port: '0:0' });
+    const busy = checkCable({ item: sw.id, port: 'g0.0' }, { item: pp.id, port: '0:1' }).errs.length;
+    const bad = checkCable({ item: sw.id, port: 'g2.0' }, { item: pp.id, port: '0:2' }).errs.join();
+    const ok = checkCable({ item: sw.id, port: 'g2.0' }, { item: pp.id, port: '1:0' }).errs.length;
+    const out = { no: c?.no, type: c?.type, len: c?.len, busy, bad, ok, n: cablesOf().length - n0 };
+    rack.items = rack.items.filter((i) => i !== sw && i !== pp);
+    pruneCables();
+    delete S.settings.cableNo;
+    renderAll();
+    return { ...out, left: cablesOf().length - n0 };
+  });
+  assert(r.n === 1 && /^P-\d{3}$/.test(r.no) && r.type === 'LC' && r.len === 1, 'cable ' + JSON.stringify(r));
+  assert(r.busy === 1 && /RJ45/.test(r.bad) && r.ok === 0, 'checks ' + JSON.stringify(r));
+  assert(r.left === 0, 'pruned');
+});
+
 await test('no runtime errors', async () => {
   assert(errors.length === 0, errors.join('; '));
 });

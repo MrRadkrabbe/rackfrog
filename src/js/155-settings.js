@@ -98,6 +98,8 @@ function renderSettings() {
         ${sRow('Präfix der Ports', sTxt('n:sw', pn.sw, d.sw), 'Port 1 heißt dann ' + esc(pn.sw) + '1, ein Breakout ' + esc(pn.sw) + '1/1 bis /4. Je Schnittstelle im Inspector änderbar.')}</div>
       <div class="setpanel"><div class="setpanel-h">Patchfelder</div>
         <div class="grid2">${sRow('Blocksystem', sTxt('n:block', pn.block, d.block), 'Beispiel: ' + esc(fillPortPat(pn.block, { B: 3, P: 4, N: 16 })))}${sRow('Generisches Patchfeld', sTxt('n:generic', pn.generic, d.generic), 'Beispiel: ' + esc(fillPortPat(pn.generic, { B: 1, P: 7, N: 7 })))}</div></div>
+      <div class="setpanel"><div class="setpanel-h">Kabelnummern</div>
+        ${sRow('Muster', sTxt('c:cableNo', S.settings.cableNo || '', 'K-{Nr:4}'), 'Platzhalter: {Nr} laufende Nummer ({Nr:4} vierstellig), {GestellA} {PortA} {GeraetA}, {GestellB} {PortB} {GeraetB}, {Typ}. Gilt für neue Kabel.')}</div>
       <div class="setpanel"><div class="setpanel-h">Breakout-Kassetten</div>
         <div class="grid2">${sRow('LC-Port vorne', sTxt('n:cass', pn.cass, d.cass), 'Beispiel: ' + esc(fillPortPat(pn.cass, { K: 2, G: 1, L: 3 })))}${sRow('MPO hinten', sTxt('n:mpo', pn.mpo, d.mpo), 'Beispiel: ' + esc(fillPortPat(pn.mpo, { K: 2, G: 1 })))}</div></div>`;
   } else if (SET_TAB === 'import') {
@@ -172,6 +174,9 @@ function setSetting(key, val) {
   if (grp === 'p') {
     if (val == null) return;
     S.settings[path] = val;
+  } else if (grp === 'c') {
+    if (String(val ?? '').trim()) S.settings[path] = String(val);
+    else delete S.settings[path];
   } else if (grp === 'n') {
     S.settings.portNames = { ...(S.settings.portNames || {}), [path]: String(val ?? '') };
     if (!S.settings.portNames[path].trim()) delete S.settings.portNames[path];

@@ -2247,3 +2247,170 @@
 .nicrow .niclay {
   grid-column: 1 / -1;
 }
+
+/* patch view of a rack */
+.pcv {
+  display: grid;
+  grid-template-columns: 1fr 330px;
+  gap: 16px;
+  height: min(76vh, 900px);
+}
+.cv-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cv-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.cv-scroll {
+  flex: 1;
+  overflow: auto;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.cv-stack {
+  position: relative;
+  padding: 12px 150px 24px 12px;
+  min-width: 900px;
+}
+.cv-dev {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.cv-lbl {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  text-align: right;
+}
+.cv-lbl span {
+  color: var(--text3);
+  font-size: 11px;
+}
+.cv-draw > svg,
+.cv-draw .pvsvg,
+.cv-draw .fpsvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.cv-draw .fpsvg {
+  aspect-ratio: 482.6 / 44.45;
+}
+.cv-ports {
+  background: #26282d;
+  border-radius: 6px;
+  padding: 4px;
+}
+.cv-ports svg {
+  max-width: 100%;
+  height: auto;
+}
+.cv-draw [data-port],
+.cv-draw [data-pport] {
+  cursor: crosshair;
+}
+.cv-wires {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.cv-wires .wire {
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.cv-wires .wire:hover path:nth-child(2) {
+  stroke-width: 4;
+}
+.cv-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  max-height: calc(100% - 90px);
+}
+.cv-row {
+  display: grid;
+  grid-template-columns: 10px auto 1fr;
+  gap: 2px 8px;
+  align-items: center;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.cv-row:hover {
+  background: var(--panel2);
+  border-color: var(--line);
+}
+.cv-row i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.cv-row span {
+  color: var(--text2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-row em {
+  grid-column: 2 / -1;
+  font-style: normal;
+  color: var(--text3);
+  font-size: 11px;
+}
+.cv-ends {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 10px;
+  font-size: 12.5px;
+}
+.cv-ends span {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 5px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  font-size: 10px;
+  font-weight: 700;
+  margin-right: 6px;
+}
+.cv-warn {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--warn);
+}
+.cv-first {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--accentbg);
+  font-size: 12px;
+}
+.cv-rear {
+  font-size: 10.5px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 4px 0 2px;
+}
+.cv-link {
+  color: var(--accent);
+  text-decoration: none;
+}

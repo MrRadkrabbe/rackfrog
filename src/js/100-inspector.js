@@ -232,6 +232,7 @@ function inspRack(r) {
     }
     ${todoBlock(r.id, null)}
     <h4>Aktionen</h4><div class="actions">
+      <button class="btn" data-act="cabling">${ic('cable')}Patchen …${rackCables(r).length ? ` <span class="wctx">${rackCables(r).length} Kabel</span>` : ''}</button>
       <button class="btn" data-act="printRack">${ic('print')}Gestellblatt (PDF)</button>
       <button class="btn" data-act="dupRack">${ic('copy')}Duplizieren</button>
       <button class="btn" data-act="fillBlank">${ic('fill')}Lücken mit Blindplatten füllen</button>
@@ -1194,6 +1195,9 @@ function actions(act, s, b) {
       break;
     case 'printRack':
       printRacks([s.rack.id]);
+      break;
+    case 'cabling':
+      openCablingView(s.rack.id);
       break;
     case 'patchView':
       openPatchView(s.item.id);

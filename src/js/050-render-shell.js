@@ -61,6 +61,7 @@ function syncInspectorSide(has) {
 /** Re-renders the whole UI. */
 function renderAll() {
   _zielCache = null;
+  pruneCables();
   syncAllFrames();
   renderHeader();
   renderTemplates();

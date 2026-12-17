@@ -214,6 +214,7 @@ function migrate(p) {
   p.todos = p.todos || [];
   p.issues = p.issues || [];
   p.connAck = p.connAck || {};
+  p.cables = Array.isArray(p.cables) ? p.cables : [];
   p.floor = p.floor || { order: [], mirror: {}, doors: [] };
   ensureRooms(p);
   for (const r of Object.values(p.racks)) {
