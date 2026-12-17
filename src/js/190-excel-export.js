@@ -46,7 +46,17 @@ function excelDefaults() {
     colW: { name: 30, type: 34, note: 18 }, // column widths (characters) of each rack block
     colorBy: 'row', // row | rack | func | cat | status | none
     intensity: 'strong', // strong | subtle
-    sheets: { layout: true, devices: true, racks: true, connections: true, ports: true, todos: true },
+    sheets: {
+      layout: true,
+      devices: true,
+      racks: true,
+      connections: true,
+      ports: true,
+      cables: true,
+      devports: true,
+      material: true,
+      todos: true,
+    },
     cols: { side: true, klima: true, elec: true, note: true }, // columns of each rack block in the layout sheet
     rear: 'mixed', // mixed (one column block, B/F marker) | columns | sheet | omit
     print: 'setup', // none (no page setup) | setup
@@ -1108,7 +1118,16 @@ async function buildXlsx(roomList, o, fileRoom) {
     ['Stecker', 11],
     ['Ziel', 22],
     ['Status', 20],
+    ['Kabel', 12],
+    ['Gegenstelle', 34],
   ].map(([header, width]) => ({ header, width }));
+  // patch cable and far end of a panel port
+  const cabOf = (it, port) => {
+    const c = cableAt(it.id, port);
+    if (!c) return ['', ''];
+    const o = endInfo(sameEnd(c.a, { item: it.id, port }) ? c.b : c.a) || {};
+    return [c.no, `${o.dev || ''} ${o.name || ''}`.trim()];
+  };
   for (const a of XA)
     for (const rw of a.rows)
       for (const id of rw.rackIds) {
@@ -1136,6 +1155,7 @@ async function buildXlsx(roomList, o, fileRoom) {
                   sg.conn === 'CAT' ? 'RJ45' : 'LC Duplex',
                   sg.target,
                   PSTATUS[segSt(sg)].l,
+                  ...cabOf(it, `${i}:${p - 1}`),
                 ]);
             });
           else if (it.panel === 'breakout')
@@ -1150,6 +1170,7 @@ async function buildXlsx(roomList, o, fileRoom) {
                   'MPO8',
                   sg.target,
                   PSTATUS[segSt(sg, g)].l,
+                  ...cabOf(it, `${i}:${g}:mpo`),
                 ]);
                 for (let p = 1; p <= 4; p++)
                   pt.addRow([
@@ -1160,6 +1181,7 @@ async function buildXlsx(roomList, o, fileRoom) {
                     'LC Duplex',
                     sg.target,
                     PSTATUS[segSt(sg, g)].l,
+                    ...cabOf(it, `${i}:${g}:${p - 1}`),
                   ]);
               }
             });
@@ -1177,12 +1199,14 @@ async function buildXlsx(roomList, o, fileRoom) {
                     (sg.conn === 'XLR' ? ' ' + (sg.xlr === 'M' ? 'Male' : 'Female') : ''),
                   sg.target,
                   PSTATUS[segSt(sg)].l,
+                  ...cabOf(it, `${i}:${p}`),
                 ]);
             });
           }
         }
       }
   styleTable(pt);
+  writeCableSheets(wb, XA);
   const op = wb.addWorksheet('Offene Punkte', { views: [{ state: 'frozen', ySplit: 1 }] });
   op.columns = [
     ['Erledigt', 9],
@@ -1211,6 +1235,9 @@ async function buildXlsx(roomList, o, fileRoom) {
     Gestelle: 'racks',
     Verbindungen: 'connections',
     Ports: 'ports',
+    Kabelliste: 'cables',
+    'Geräte-Ports': 'devports',
+    Material: 'material',
     'Offene Punkte': 'todos',
   };
   for (const [name, key] of Object.entries(SHEET_KEYS)) {
@@ -1332,4 +1359,111 @@ function styleTable(ws) {
         (c) => (c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F4F6' } }),
       );
   });
+}
+
+/** Sheets of the cabling: cable list, device ports (with transceivers) and material. */
+function writeCableSheets(wb, XA) {
+  const rackIds = [];
+  for (const a of XA) for (const rw of a.rows) for (const id of rw.rackIds) if (S.racks[id]) rackIds.push(id);
+  const inExport = new Set(rackIds);
+  const kindName = (k) => portKinds().find((x) => x.id === k)?.name || '';
+  // cable list
+  const kl = wb.addWorksheet('Kabelliste', { views: [{ state: 'frozen', ySplit: 1 }] });
+  kl.columns = [
+    ['Kabelnr.', 12],
+    ['Typ', 18],
+    ['Länge (m)', 10],
+    ['Status', 11],
+    ['Von Gestell', 14],
+    ['Von Gerät', 28],
+    ['Von HE', 7],
+    ['Von Port', 14],
+    ['Nach Gestell', 14],
+    ['Nach Gerät', 28],
+    ['Nach HE', 7],
+    ['Nach Port', 14],
+    ['Funktion', 14],
+    ['Notiz', 24],
+  ].map(([header, width]) => ({ header, width }));
+  const cs = cablesOf()
+    .filter((c) => {
+      const f = findItem(c.a.item),
+        g = findItem(c.b.item);
+      return (f && inExport.has(f.rack.id)) || (g && inExport.has(g.rack.id));
+    })
+    .sort((x, y) => String(x.no).localeCompare(String(y.no), 'de', { numeric: true }));
+  for (const c of cs) {
+    const a = endInfo(c.a) || {},
+      b = endInfo(c.b) || {};
+    kl.addRow([
+      c.no,
+      CABLE_TYPES[c.type]?.l || c.type,
+      +c.len > 0 ? +c.len : null,
+      CABLE_ST[c.st] || '',
+      a.rack?.name || '',
+      a.dev || '',
+      a.it?.u ?? null,
+      a.name || '',
+      b.rack?.name || '',
+      b.dev || '',
+      b.it?.u ?? null,
+      b.name || '',
+      kindName(a.kind || b.kind),
+      c.note || '',
+    ]);
+  }
+  styleTable(kl);
+  // device ports
+  const dp = wb.addWorksheet('Geräte-Ports', { views: [{ state: 'frozen', ySplit: 1 }] });
+  dp.columns = [
+    ['Gestell', 14],
+    ['Gerät', 28],
+    ['HE', 6],
+    ['Port', 14],
+    ['Bauform', 10],
+    ['Funktion', 14],
+    ['Transceiver', 20],
+    ['Geschwindigkeit', 14],
+    ['Portstatus', 11],
+    ['Kabel', 12],
+    ['Gegenstelle', 34],
+    ['Notiz', 24],
+  ].map(([header, width]) => ({ header, width }));
+  for (const id of rackIds) {
+    const r = S.racks[id];
+    for (const it of [...r.items].filter((i) => i.cat !== 'patch').sort((x, y) => y.u - x.u))
+      for (const p of devPorts(it)) {
+        const c = cableAt(it.id, p.key);
+        const o = c ? endInfo(sameEnd(c.a, { item: it.id, port: p.key }) ? c.b : c.a) || {} : null;
+        const t = TX_TYPES[p.tx];
+        dp.addRow([
+          r.name,
+          it.name,
+          it.u,
+          p.name,
+          p.form,
+          kindName(p.kind),
+          p.tx || '',
+          t ? (t.bo ? `${t.speed}G (${t.bo.n}× ${t.bo.speed}G)` : `${t.speed}G`) : '',
+          PORT_ST[p.st] || '',
+          c ? c.no : '',
+          o ? `${o.dev || ''} ${o.name || ''}`.trim() : '',
+          p.note || '',
+        ]);
+      }
+  }
+  styleTable(dp);
+  // material
+  const m = materialList();
+  const ma = wb.addWorksheet('Material', { views: [{ state: 'frozen', ySplit: 1 }] });
+  ma.columns = [
+    ['Art', 14],
+    ['Bezeichnung', 26],
+    ['Länge (m)', 10],
+    ['Stecker', 10],
+    ['Anzahl', 9],
+  ].map(([header, width]) => ({ header, width }));
+  for (const x of m.cables) ma.addRow(['Patchkabel', x.label, x.len, CABLE_TYPES[x.type]?.conn || '', x.n]);
+  for (const x of m.txs) ma.addRow(['Transceiver', x.tx, null, x.conn, x.n]);
+  styleTable(ma);
 }

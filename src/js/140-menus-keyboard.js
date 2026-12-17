@@ -51,7 +51,18 @@ $('#main').addEventListener('contextmenu', (e) => {
   if (dv) {
     UI.sel = { t: 'item', id: dv.dataset.item };
     const f = findItem(dv.dataset.item);
+    // right-click on a port of a front panel: path of that port, otherwise of the whole device
+    const pg = e.target.closest('[data-port]');
+    const pend = pg && { item: f.item.id, port: pg.dataset.port };
+    const hasCab = cabledEnds(f.item).length;
     items = [
+      ...(pend && cableAt(pend.item, pend.port)
+        ? [['link', `Signalpfad ${endInfo(pend)?.name || ''} verfolgen`, () => openPathDialog(pend)]]
+        : []),
+      ...(hasCab ? [['link', 'Signalpfad verfolgen …', () => openDevicePaths(f.item.id)]] : []),
+      ...(nicsOf(f.item).length ? [['edit', 'Ports & Transceiver …', () => openNicView(f.item.id)]] : []),
+      ['cable', 'Patchen …', () => openCablingView(f.rack.id)],
+      '-',
       [
         'edit',
         'Umbenennen',

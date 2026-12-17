@@ -579,5 +579,6 @@ function checks() {
         t: `${A.name}: Ziel „${c.target}“ ist ein Gestell im Geräteraum, das noch nicht im Plan ist`,
       });
   }
+  W.push(...cableChecks());
   return W;
 }

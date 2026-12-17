@@ -222,7 +222,12 @@ function pathNotes(path) {
       }
     }
     if (!ta?.bo && !tb?.bo && ta && tb && ta.speed !== tb.speed)
-      notes.push({ bad: true, txt: `Geschwindigkeit: ${ta.speed}G ↔ ${tb.speed}G` });
+      notes.push({
+        bad: true,
+        txt:
+          'Geschwindigkeit: ' +
+          [`${a.dev} ${a.name} ${ta.speed}G`, `${b.dev} ${b.name} ${tb.speed}G`].sort().join(' ↔ '),
+      });
   }
   if (first && last && first !== last && devs.length < 2 && end.t !== 'end')
     notes.push({ bad: false, txt: 'Endet an einem Patchfeld' });
@@ -262,5 +267,31 @@ function openPathDialog(e) {
     `${ic('link', 'i', 'vertical-align:-3px')} Signalpfad – ${esc(i.dev)} ${esc(i.name)}`,
     `<div class="spt-box">${pathHtml(tracePaths(e))}</div>`,
     [{ label: 'Schließen', primary: true }],
+  );
+}
+/** Cabled ports of an item (device or patch panel), in port order. */
+function cabledEnds(it) {
+  const keys = new Set();
+  for (const c of cablesOf()) for (const e of [c.a, c.b]) if (e.item === it.id) keys.add(e.port);
+  const order = it.cat === 'patch' ? panelPorts(it).map((p) => p.key) : devPorts(it).map((p) => p.key);
+  return [...keys].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((port) => ({ item: it.id, port }));
+}
+/** Signal paths of all cabled ports of an item (inspector and context menu of a device). */
+function openDevicePaths(id) {
+  const f = findItem(id);
+  if (!f) return;
+  const ends = cabledEnds(f.item);
+  if (!ends.length) return toast('An diesem Gerät ist noch kein Kabel gepatcht', 'err');
+  const body = ends
+    .map((e) => {
+      const i = endInfo(e) || {};
+      return `<details class="spt-grp" ${ends.length <= 3 ? 'open' : ''}><summary><b>${esc(i.name || e.port)}</b>${i.tx ? ` <span class="wctx">${esc(i.tx)}</span>` : ''}</summary><div class="spt-box">${pathHtml(tracePaths(e))}</div></details>`;
+    })
+    .join('');
+  modal(
+    `${ic('link', 'i', 'vertical-align:-3px')} Signalpfade – ${esc(f.item.name)}`,
+    `<div class="wctx" style="margin-bottom:8px">Gepatchte Ports: ${ends.length}</div><div class="spt-list">${body}</div>`,
+    [{ label: 'Schließen', primary: true }],
+    true,
   );
 }

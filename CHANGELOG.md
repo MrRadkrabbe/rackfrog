@@ -2,6 +2,15 @@
 
 ## 0.10.0 (Beta)
 
+### beta9 – Topologie, Prüfungen, Excel und Material (Etappe 4)
+
+- **Topologie:** neue Ansicht „Topologie“ oben in der Leiste. Switches und Router stehen in der Mitte, Endgeräte außen, gruppiert nach Gestell. Verbindungen laufen auch über Patchfelder, feste Verkabelung und Kassetten; mehrere Links zwischen zwei Geräten werden zu einer Linie mit Zähler zusammengefasst. Farbe nach Port-Funktion (ohne Funktion nach Geschwindigkeit), gestrichelt bei einem Hinweis. Filter nach Funktion. Ein Klick auf ein Gerät zeigt seine Links mit Kabelnummern und führt ins Gestell, zu den Signalpfaden oder zum Patchen.
+- **Kabel im Gestell:** Der Knopf „Kabel“ in der Werkzeugleiste blendet die Patchkabel über den Gestellen ein (nur innerhalb eines Gestells). Ein Klick auf ein Kabel öffnet es in der Patchansicht.
+- **Signalpfad am Gerät:** Knopf „Signalpfad verfolgen“ im Inspektor (Geräte und Patchfelder) und im Rechtsklick-Menü eines Geräts. Rechtsklick auf einen Port der Frontplatte verfolgt genau diesen Port. Im Menü zusätzlich „Ports & Transceiver …“ und „Patchen …“.
+- **Prüfungen:** In den Hinweisen erscheinen jetzt doppelt belegte Ports, unpassende Stecker oder Optiken, falsche Breakout-Partner, Geschwindigkeitsunterschiede, offene Enden (der Weg endet in einem Patchfeld) und Kabel ohne Länge.
+- **Excel:** neue Blätter „Kabelliste“, „Geräte-Ports“ (mit Transceivern) und „Material“; das Blatt „Ports“ der Patchfelder zeigt zusätzlich Kabel und Gegenstelle. Alle Blätter lassen sich in den Einstellungen abschalten und werden auch englisch ausgegeben.
+- **Materialliste:** Patchkabel nach Typ und Länge und Transceiver nach Typ für das ganze Projekt (Knopf in der Topologie).
+
 ### beta8 – Signalpfad (Etappe 3)
 
 - **Patch-Knopf im Gestellkopf:** Ein Klick auf das Kettensymbol oben rechts im Gestell öffnet die Patchansicht, mit der Zahl der Kabel im Gestell.

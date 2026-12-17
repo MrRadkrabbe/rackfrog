@@ -187,7 +187,16 @@ await test('Excel export contains all sheets', async () => {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(exported);
   const names = wb.worksheets.map((w) => w.name);
-  for (const s of ['Gestellplanung', 'Geräteliste', 'Gestelle', 'Ports', '_rackfrog'])
+  for (const s of [
+    'Gestellplanung',
+    'Geräteliste',
+    'Gestelle',
+    'Ports',
+    'Kabelliste',
+    'Geräte-Ports',
+    'Material',
+    '_rackfrog',
+  ])
     assert(names.includes(s), 'missing sheet ' + s);
   // font sizes stay sane (shared ExcelJS styles once multiplied them into invalid values)
   const ws = wb.getWorksheet('Gestellplanung');
@@ -915,6 +924,107 @@ await test('v0.10: signal path through cassettes and fixed cabling with breakout
   assert(r.first === r.sw2 + ' ' + r.sub, 'lane 1 reaches the far switch ' + JSON.stringify(r));
   assert(r.ok0 && r.bad1 && r.open2 && r.trunk && r.html, 'notes ' + JSON.stringify(r));
   assert(r.backEnd === r.sub, 'backwards to the breakout sub-port ' + JSON.stringify(r));
+  assert(r.left === 0, 'pruned');
+});
+
+await test('v0.10: cable checks, topology, overlay, material and Excel sheets', async () => {
+  const r = await page.evaluate(async () => {
+    UI.view = 'racks';
+    renderAll();
+    const A = S.racks[document.querySelector('.bay[data-bay]').dataset.bay];
+    const put = (it) => {
+      A.items = A.items.filter((i) => i.u + i.h - 1 < it.u || i.u > it.u + it.h - 1);
+      A.items.push(it);
+      return it;
+    };
+    const sw = put(
+      Object.assign(
+        itemFromTpl(
+          TPL.find((x) => x.id === 'tpl_n9k_93180yc_fx3'),
+          A,
+          {},
+        ),
+        { u: 46, side: 'F', name: 'Leaf T' },
+      ),
+    );
+    const up = devPorts(sw).find((p) => p.form === 'QSFP28');
+    setPortProps(sw, [up.key], { tx: 'QSFP-100G-PSM4-S' });
+    setPortProps(sw, ['g0.0'], { tx: 'SFP-25G-LR-S' });
+    const cas = put(
+      normItem({
+        name: 'Kass T',
+        cat: 'patch',
+        panel: 'breakout',
+        h: 1,
+        u: 44,
+        side: 'F',
+        segs: [{ conn: 'CASS', n: 12, target: '' }],
+      }),
+    );
+    const pp = put(
+      normItem({
+        name: 'Feld T',
+        cat: 'patch',
+        panel: 'block',
+        h: 1,
+        u: 43,
+        side: 'F',
+        segs: [{ conn: 'LCDU', n: 6, target: '' }],
+      }),
+    );
+    const ep = put(normItem({ name: 'Encoder T', cat: 'device', h: 1, u: 40, side: 'F' }));
+    ep.nics = [{ n: 2, form: 'SFP28', kind: 'moipA' }];
+    setPortProps(ep, ['g0.0'], { tx: 'SFP-25G-LR-S' });
+    setPortProps(ep, ['g0.1'], { tx: 'SFP-10G-LR' });
+    const n0 = cablesOf().length;
+    addCable({ item: sw.id, port: up.key }, { item: cas.id, port: '0:0:mpo' });
+    addCable({ item: cas.id, port: '0:0:0' }, { item: ep.id, port: 'g0.0' });
+    addCable({ item: cas.id, port: '0:0:1' }, { item: ep.id, port: 'g0.1' }); // wrong partner optic
+    const open = addCable({ item: sw.id, port: 'g0.0' }, { item: pp.id, port: '0:0' }); // ends in the panel
+    open.len = 0;
+    const W = checks().filter((w) => w.kind === 'cable');
+    const g = topoGraph('');
+    const e = [...g.edges.values()][0];
+    const mat = materialList();
+    UI.view = 'racks';
+    UI.cableOv = true;
+    UI.zoom = 1.5;
+    renderAll();
+    const ov = document.querySelectorAll('.bay svg.cov .covw').length;
+    UI.view = 'topo';
+    renderAll();
+    const nodes = document.querySelectorAll('#main .tp-n').length;
+    UI.topoSel = sw.id;
+    renderMain();
+    const side = document.querySelectorAll('#main .tp-link').length;
+    UI.view = 'racks';
+    UI.cableOv = false;
+    UI.topoSel = null;
+    UI.zoom = 1;
+    const out = {
+      checks: W.map((w) => w.t),
+      edges: g.edges.size,
+      links: e?.links.length,
+      nodes,
+      side,
+      ov,
+      lc: mat.cables.find((x) => x.type === 'LC' && x.len === 1)?.n,
+      noLen: mat.cables.some((x) => x.len == null),
+      psm4: mat.txs.find((x) => x.tx === 'QSFP-100G-PSM4-S')?.n,
+    };
+    for (const it of [sw, cas, pp, ep]) A.items = A.items.filter((i) => i !== it);
+    pruneCables();
+    renderAll();
+    return { ...out, left: cablesOf().length - n0 };
+  });
+  const has = (re) => r.checks.some((t) => re.test(t));
+  assert(
+    has(/ohne Länge/) && has(/Offenes Ende/) && has(/erwartet SFP-25G-LR-S/),
+    'checks ' + JSON.stringify(r.checks),
+  );
+  assert(r.edges === 1 && r.links === 2 && r.nodes === 2 && r.side === 2, 'topology ' + JSON.stringify(r));
+  assert(r.ov >= 3, 'overlay wires ' + r.ov);
+  assert(r.lc >= 2 && r.noLen && r.psm4 >= 1, 'material ' + JSON.stringify(r));
   assert(r.left === 0, 'pruned');
 });
 

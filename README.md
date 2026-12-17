@@ -87,6 +87,9 @@ src/
     175-import-rooms.js table re-import of functional rooms (mounting places → furniture)
     190-excel-export.js Excel export
     210-patch-view.js   patch panel detail view
+    225-cabling.js      patch cables from port to port, patch view
+    226-signal-path.js  signal path through panels, fixed cabling and cassettes
+    227-topology.js     cable checks, cable overlay, topology view, material list
     …                   (every file starts with a short description)
 tools/build.mjs         build script
 tools/make-example.mjs  regenerates the example Excel file

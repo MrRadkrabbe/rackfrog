@@ -340,6 +340,7 @@ function inspItem(r, it) {
     ${ACTIVE.has(it.cat) ? tog('frame', !!it.frame, 'Karten-Frame (Slots für Karten)') : ''}
     ${ACTIVE.has(it.cat) ? fld('Luftstrom', sel('airflow', it.airflow, AIRFLOW)) : ''}
     ${it.cat === 'patch' ? `<h4>Patchfeld</h4>${patchEditor(it)}` : ''}
+    ${it.cat === 'patch' && cabledEnds(it).length ? `<div class="nicbtns"><button class="btn ghost" data-act="devPath">${ic('link')}Signalpfad verfolgen</button></div>` : ''}
     ${it.frame ? inspFrame(it) : ''}
     ${
       !it.frame && it.cat !== 'patch' && it.cat !== 'cable' && it.cat !== 'blank'
@@ -1042,6 +1043,9 @@ function actions(act, s, b) {
     case 'portEdit':
       openNicView(s.item.id);
       break;
+    case 'devPath':
+      openDevicePaths(s.item.id);
+      break;
     case 'resetColor':
       commit();
       s.item.color = '';
@@ -1357,7 +1361,7 @@ function nicEditor(it) {
     )
     .join(
       '',
-    )}<div class="nicbtns"><button class="btn ghost" data-act="addNic">${ic('plus')}Schnittstelle</button>${nicsOf(it).length ? `<button class="btn ghost" data-act="portEdit">${ic('edit')}Ports & Transceiver …</button>` : ''}</div>${txText(it) ? `<div class="wctx">${esc(txText(it))}</div>` : ''}`;
+    )}<div class="nicbtns"><button class="btn ghost" data-act="addNic">${ic('plus')}Schnittstelle</button>${nicsOf(it).length ? `<button class="btn ghost" data-act="portEdit">${ic('edit')}Ports & Transceiver …</button>` : ''}${cabledEnds(it).length ? `<button class="btn ghost" data-act="devPath">${ic('link')}Signalpfad verfolgen</button>` : ''}</div>${txText(it) ? `<div class="wctx">${esc(txText(it))}</div>` : ''}`;
 }
 /** Dialog for a new port kind; calls back with its id. */
 function newPortKindDialog(done) {

@@ -26,7 +26,9 @@ function renderMain() {
   if (UI.view === 'racks') m.innerHTML = renderRacksView();
   else if (UI.view === 'floor') m.innerHTML = renderFloor();
   else if (UI.view === 'todos') m.innerHTML = renderTodos();
+  else if (UI.view === 'topo') m.innerHTML = renderTopo();
   else m.innerHTML = renderOverview();
+  if (UI.view === 'racks' && UI.cableOv) drawCableOverlay();
   m.scrollLeft = sc[0];
   m.scrollTop = sc[1];
 }
@@ -42,6 +44,7 @@ function renderRacksView() {
     <button class="btn ghost" data-act="rackOrder" title="Anordnung der Gänge">${ic('aisle')}Anordnung</button>
     ${oi ? `<button class="btn" data-act="wizard" style="color:var(--warn)">${ic('wand')}Import-Assistent · ${oi} offen</button>` : ''}
     ${hlBar()}
+    <button class="btn ghost ${UI.cableOv ? 'on' : ''}" data-cov title="Patchkabel im Gestell einblenden (an/aus)">${ic('link')}Kabel</button>
     <span class="grow"></span>
     <button class="btn ghost" data-act="print" title="Gestellblätter drucken / als PDF speichern">${ic('print')}Gestellblatt</button>
   </div><div class="canvas" style="zoom:${z}">`;
@@ -235,7 +238,7 @@ function patchHtml(it, face) {
           g += `<span class="zl ${tgtCls(grp.t)}" style="grid-row:1;grid-column:${grp.start + 1} / span ${grp.n}" title="${esc(tgtHint(grp.t))}">${esc(tgtDisp(grp.t))}</span>`;
       for (let i = from; i < to; i++) {
         const s = segs[i] || { conn: '' };
-        g += `<div class="zb ${s.conn || 'e'} ${hs && hs.has(i) ? 'hl' : ''} ${segBad(it, s) ? 'stbad' : ''}" style="grid-column:${i - from + 1}" title="Block ${i + 1}${s.conn ? ': ' + s.conn + (s.target ? ' → ' + esc(s.target) : '') : ' (leer)'}">${'<i></i>'.repeat(6)}</div>`;
+        g += `<div data-seg="${i}" class="zb ${s.conn || 'e'} ${hs && hs.has(i) ? 'hl' : ''} ${segBad(it, s) ? 'stbad' : ''}" style="grid-column:${i - from + 1}" title="Block ${i + 1}${s.conn ? ': ' + s.conn + (s.target ? ' → ' + esc(s.target) : '') : ' (leer)'}">${'<i></i>'.repeat(6)}</div>`;
       }
       out += `<div class="blk">${g}</div>`;
     }
@@ -253,7 +256,7 @@ function patchHtml(it, face) {
           g += `<span class="zl ${tgtCls(grp.t)}" style="grid-row:1;grid-column:${grp.start + 1} / span ${grp.n}" title="${esc(tgtHint(grp.t))}">${esc(tgtDisp(grp.t))}</span>`;
       for (let i = from; i < to; i++) {
         const s = segs[i] || {};
-        g += `<div class="fc ${rear ? 'rear' : ''} ${s.conn ? '' : 'e'} ${hs && hs.has(i) ? 'hl' : ''} ${s.conn && segBad(it, s) ? 'stbad' : ''}" style="grid-column:${i - from + 1}" title="Kassette ${i + 1}${s.conn ? (rear ? ': 3× MPO8' : ': 12× LCDU') + (s.target ? ' → ' + esc(s.target) : '') : ' (leer)'}">${'<i></i>'.repeat(rear ? 3 : 12)}</div>`;
+        g += `<div data-seg="${i}" class="fc ${rear ? 'rear' : ''} ${s.conn ? '' : 'e'} ${hs && hs.has(i) ? 'hl' : ''} ${s.conn && segBad(it, s) ? 'stbad' : ''}" style="grid-column:${i - from + 1}" title="Kassette ${i + 1}${s.conn ? (rear ? ': 3× MPO8' : ': 12× LCDU') + (s.target ? ' → ' + esc(s.target) : '') : ' (leer)'}">${'<i></i>'.repeat(rear ? 3 : 12)}</div>`;
       }
       out += `<div class="brk">${g}</div>`;
     }
@@ -269,7 +272,7 @@ function patchHtml(it, face) {
     if (!(s.conn && +s.n > 0)) return;
     const n = Math.min(+s.n || 0, 96);
     const cols = twoRows ? Math.ceil(n / 2) : n;
-    g += `<div class="dg ${hs && hs.has(si) ? 'hl' : ''} ${segBad(it, s) ? 'stbad' : ''}">${s.target ? `<span class="gl ${tgtCls(s.target)}" title="${esc(tgtHint(s.target))}">${esc(tgtDisp(s.target))}</span>` : `<span class="gl" style="border-color:transparent">&nbsp;</span>`}<div class="dp ${s.conn}" style="grid-template-columns:repeat(${cols},${s.conn === 'MPO' ? 8 : s.conn === 'SCDU' ? 5 : 4}px)" title="${n}× ${esc(CONN[s.conn]?.l || s.conn)}${s.target ? ' → ' + esc(s.target) : ''}">${'<i></i>'.repeat(n)}</div></div>`;
+    g += `<div data-seg="${si}" class="dg ${hs && hs.has(si) ? 'hl' : ''} ${segBad(it, s) ? 'stbad' : ''}">${s.target ? `<span class="gl ${tgtCls(s.target)}" title="${esc(tgtHint(s.target))}">${esc(tgtDisp(s.target))}</span>` : `<span class="gl" style="border-color:transparent">&nbsp;</span>`}<div class="dp ${s.conn}" style="grid-template-columns:repeat(${cols},${s.conn === 'MPO' ? 8 : s.conn === 'SCDU' ? 5 : 4}px)" title="${n}× ${esc(CONN[s.conn]?.l || s.conn)}${s.target ? ' → ' + esc(s.target) : ''}">${'<i></i>'.repeat(n)}</div></div>`;
   });
   return `<div class="pp${md}"><div class="dw">${g}</div></div>`;
 }

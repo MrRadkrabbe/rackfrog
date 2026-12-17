@@ -131,7 +131,7 @@ function renderSettings() {
       <section><h4>Umfang</h4>
         <label class="setlbl">Blätter</label>
         ${sChk('x:sheets.layout', o.sheets.layout, 'Gestellplanung')}${sChk('x:sheets.devices', o.sheets.devices, 'Geräteliste')}${sChk('x:sheets.racks', o.sheets.racks, 'Gestelle')}
-        ${sChk('x:sheets.connections', o.sheets.connections, 'Verbindungen')}${sChk('x:sheets.ports', o.sheets.ports, 'Ports')}${sChk('x:sheets.todos', o.sheets.todos, 'Offene Punkte')}
+        ${sChk('x:sheets.connections', o.sheets.connections, 'Verbindungen')}${sChk('x:sheets.ports', o.sheets.ports, 'Ports')}${sChk('x:sheets.cables', o.sheets.cables, 'Kabelliste')}${sChk('x:sheets.devports', o.sheets.devports, 'Geräte-Ports')}${sChk('x:sheets.material', o.sheets.material, 'Material')}${sChk('x:sheets.todos', o.sheets.todos, 'Offene Punkte')}
         <label class="setlbl" style="margin-top:12px">Spalten je Gestell (Gestellplanung)</label>
         ${sChk('x:cols.side', o.cols.side, 'Einbauseite (B/F)')}${sChk('x:cols.elec', o.cols.elec, 'Elektro')}${sChk('x:cols.klima', o.cols.klima, 'Klima')}${sChk('x:cols.note', o.cols.note, 'Ziele / Notiz')}
         ${sRow('Rückseite', sSel('x:rear', o.rear, { mixed: 'Gemeinsam mit Vorderseite (B/F-Kennung)', columns: 'Eigene Spalten neben der Vorderseite', sheet: 'Eigenes Blatt', omit: 'Weglassen' }))}

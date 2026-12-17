@@ -90,6 +90,13 @@ $('#main').addEventListener('click', (e) => {
     renderMain();
     return;
   }
+  if (t.closest('[data-cov]')) {
+    UI.cableOv = !UI.cableOv;
+    renderMain();
+    persist();
+    return;
+  }
+  if (topoClick(e)) return;
   if (t.closest('[data-ghosts]')) {
     UI.hideGhosts = !UI.hideGhosts;
     renderMain();
