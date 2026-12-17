@@ -165,7 +165,7 @@ function renderRack(r, opts = {}) {
       .join('') + (st.fib ? `<span class="chip">${st.fib} Fasern</span>` : '');
   let h = `<div class="rack ${sel ? 'sel' : ''}" data-rack="${r.id}">
     <div class="rack-h" draggable="${!opts.print}" data-act="selRack">
-      <div class="nm">${ic('rack', 'i', 'width:15px;height:15px;color:var(--text3)')}${esc(r.name)}</div>
+      <div class="nm">${ic('rack', 'i', 'width:15px;height:15px;color:var(--text3)')}${esc(r.name)}${opts.print ? '' : `<button class="rk-patch" data-cvopen="${r.id}" title="Patchen – Kabel von Port zu Port planen">${ic('link', 'i', 'width:13px;height:13px')}${rackCables(r).length ? `<span>${rackCables(r).length}</span>` : ''}</button>`}</div>
       <div class="fn">${esc(r.func || '—')}</div>
       <div class="dims">${r.form ? `<span class="chip form">${esc(formLabel(r.form))}</span>` : ''}<span class="chip">${r.width}×${r.depth} cm</span><span class="chip">${r.height} HE</span>${CONFL && CONFL[r.id] ? `<span class="chip bad cl" data-rconf="${r.id}" title="Konflikte anzeigen">${ic('link', 'i', 'width:11px;height:11px;vertical-align:-1px')} ${CONFL[r.id]} Gegenstelle${CONFL[r.id] > 1 ? 'n' : ''}</span>` : ''}${st.unknown ? `<span class="chip warn cl" data-rconf="${r.id}">${st.unknown}× ? W</span>` : ''}${st.e > r.maxW || circOver ? `<span class="chip bad cl" data-rconf="${r.id}">Überlast</span>` : ''}${todos ? `<span class="chip warn cl" data-rconf="${r.id}">${todos} offen</span>` : ''}${unpl ? `<span class="chip bad">${unpl} Umzug ohne Platz</span>` : ''}</div>
     </div><div class="rack-b">`;

@@ -395,6 +395,7 @@ function renderPE() {
           .join('')}</select>`,
       )}
       ${one ? fld('Notiz', `<input data-pe="note" value="${esc(one.note)}">`) : ''}
+      ${one ? `<button class="btn ghost" data-pea="path" style="margin-top:8px">${ic('link')}Signalpfad verfolgen</button>` : ''}
       ${
         one && one.tx
           ? `<div class="pe-tx">${esc(one.tx)} · ${TX_TYPES[one.tx].speed}G · ${esc(TX_TYPES[one.tx].conn)} · Singlemode</div>`
@@ -424,6 +425,7 @@ function peClick(e) {
   if (!f) return;
   const a = e.target.closest('[data-pea]');
   if (a) {
+    if (a.dataset.pea === 'path') return openPathDialog({ item: f.item.id, port: [...PE.sel][0] });
     PE.sel = a.dataset.pea === 'all' ? new Set(devPorts(f.item).map((p) => p.key)) : new Set();
     return renderPE();
   }

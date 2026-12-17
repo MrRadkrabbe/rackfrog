@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.10.0 (Beta)
+
+### beta8 – Signalpfad (Etappe 3)
+
+- **Patch-Knopf im Gestellkopf:** Ein Klick auf das Kettensymbol oben rechts im Gestell öffnet die Patchansicht, mit der Zahl der Kabel im Gestell.
+- **Signalpfad verfolgen:** Rechtsklick auf einen Port in der Patchansicht (oder Knopf im Port-Editor und im Kabel-Inspektor). Der Weg führt über Patchkabel, Patchfelder, feste Verkabelung zum Zielgestell (1:1 nach Reihenfolge der Felder und Port), MPO-Trunks zwischen Kassetten und durch die Kassette (MPO-Gruppe ↔ 4× LC).
+- **Breakout:** Ein Breakout-Transceiver ergibt einen Weg je Lane (Eth1/49/1 … /4). Am fernen Ende wird geprüft, ob die passende Partner-Optik steckt (z. B. QSFP-100G-PSM4-S → SFP-25G-LR-S); Abweichungen erscheinen als Warnung beim Anlegen des Kabels und im Kabel-Inspektor.
+- Die Kabel des Pfads werden hervorgehoben, alle anderen abgeblendet.
 - **Single ports:** the network interfaces of a device become single ports with names. Switches and routers
   use Cisco names ("Eth1/1" …); prefix and first number can be set per interface row (inspector and
   template) and the default prefix in Settings → Ports & cables.

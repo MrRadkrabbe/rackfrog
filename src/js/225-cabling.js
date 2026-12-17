@@ -171,6 +171,9 @@ function addCable(ea, eb) {
   };
   c.no = cableNoFor(c);
   cablesOf().push(c);
+  // breakout over cassettes: does the far end carry the partner optic?
+  const bad = [c.a, c.b].flatMap((e) => tracePaths(e).flatMap(pathNotes)).find((n) => n.bad);
+  if (bad) chk.warns.unshift(bad.txt);
   toast(
     `${c.no}: ${a.dev} ${a.name} → ${b.dev} ${b.name}${chk.warns.length ? ' – ' + chk.warns[0] : ''}`,
     chk.warns.length ? 'err' : 'ok',
@@ -251,7 +254,12 @@ function renderCV() {
     .join('');
   const sel = PCV.sel && cablesOf().find((c) => c.id === PCV.sel);
   let side;
-  if (sel) {
+  if (PCV.path) {
+    const i = endInfo(PCV.path.start) || {};
+    side = `<div class="pe-h">Signalpfad</div><div class="wctx">${esc(i.dev || '')} ${esc(i.name || '')} · Wege: ${PCV.path.paths.length}</div>
+      <div class="spt-box">${pathHtml(PCV.path.paths)}</div>
+      <div class="nicbtns" style="margin-top:10px"><button class="btn ghost" data-cva="pathclose">Zurück zur Liste</button></div>`;
+  } else if (sel) {
     const a = endInfo(sel.a) || {},
       b = endInfo(sel.b) || {};
     const sug = cableLenSuggest(sel.a, sel.b);
@@ -275,14 +283,18 @@ function renderCV() {
       ${cvPortFields(sel.a, 'A')}${cvPortFields(sel.b, 'B')}
       ${(() => {
         const w = checkCable(sel.a, sel.b, sel);
-        return [...w.errs, ...w.warns]
+        const pn = [sel.a, sel.b]
+          .flatMap((e) => tracePaths(e).flatMap(pathNotes))
+          .filter((n) => n.bad)
+          .map((n) => n.txt);
+        return [...w.errs, ...w.warns, ...new Set(pn)]
           .map(
             (t) =>
               `<div class="cv-warn">${ic('warn', 'i', 'width:12px;height:12px;vertical-align:-2px')} ${esc(t)}</div>`,
           )
           .join('');
       })()}
-      <div class="nicbtns" style="margin-top:10px"><button class="btn ghost" data-cva="desel">Zurück zur Liste</button><button class="btn danger" data-cva="del">${ic('trash')}Kabel löschen</button></div>`;
+      <div class="nicbtns" style="margin-top:10px"><button class="btn ghost" data-cva="path">${ic('link')}Signalpfad</button><button class="btn ghost" data-cva="desel">Zurück zur Liste</button><button class="btn danger" data-cva="del">${ic('trash')}Kabel löschen</button></div>`;
   } else {
     side = `<div class="pe-h">${cabs.length} Kabel</div>
       <div class="wctx">Port auf einen anderen Port ziehen – oder erst den einen, dann den anderen anklicken. Esc bricht ab.</div>
@@ -336,11 +348,12 @@ function drawWires() {
     used.add(endKey(c.a));
     used.add(endKey(c.b));
     const col = cableColor(c),
-      on = c.id === PCV.sel;
+      on = c.id === PCV.sel || !!PCV.path?.cables.has(c.id),
+      dim = PCV.path && !PCV.path.cables.has(c.id);
     // patch cables hang down between their ends
     const drop = 26 + Math.abs(q.x - p.x) * 0.12 + Math.abs(q.y - p.y) * 0.08;
     const d = `M${p.x} ${p.y} C${p.x} ${Math.max(p.y, q.y) + drop} ${q.x} ${Math.max(p.y, q.y) + drop} ${q.x} ${q.y}`;
-    h += `<g class="wire${on ? ' on' : ''}" data-cvsel="${c.id}"><path d="${d}" stroke="#000" stroke-opacity=".45" stroke-width="${on ? 6 : 5}" fill="none"/><path d="${d}" stroke="${col}" stroke-width="${on ? 4 : 2.6}" fill="none" ${c.st === 'plan' ? 'stroke-dasharray="7 4"' : ''}/><path d="${d}" stroke="transparent" stroke-width="12" fill="none"/>
+    h += `<g class="wire${on ? ' on' : ''}${dim ? ' dim' : ''}" data-cvsel="${c.id}"><path d="${d}" stroke="#000" stroke-opacity=".45" stroke-width="${on ? 6 : 5}" fill="none"/><path d="${d}" stroke="${col}" stroke-width="${on ? 4 : 2.6}" fill="none" ${c.st === 'plan' ? 'stroke-dasharray="7 4"' : ''}/><path d="${d}" stroke="transparent" stroke-width="12" fill="none"/>
       <circle cx="${p.x}" cy="${p.y}" r="${on ? 4.5 : 3.6}" fill="${col}" stroke="#111" stroke-width="1"/><circle cx="${q.x}" cy="${q.y}" r="${on ? 4.5 : 3.6}" fill="${col}" stroke="#111" stroke-width="1"/></g>`;
   }
   if (PCV.first) {
@@ -410,6 +423,8 @@ function pcvClick(e) {
     e.preventDefault();
     const c = cablesOf().find((x) => x.id === PCV.sel);
     if (a.dataset.cva === 'desel') PCV.sel = null;
+    else if (a.dataset.cva === 'pathclose') PCV.path = null;
+    else if (a.dataset.cva === 'path' && c) return cvShowPath(c.a);
     else if (a.dataset.cva === 'del') return pcvDelete();
     else if (a.dataset.cva === 'lenauto' && c) {
       commit();
@@ -421,6 +436,7 @@ function pcvClick(e) {
   }
   const w = e.target.closest('[data-cvsel]');
   if (w) {
+    PCV.path = null;
     PCV.sel = w.dataset.cvsel;
     PCV.first = null;
     return renderCV();
@@ -523,7 +539,7 @@ function pcvMenu(e) {
   const f = findItem(end.item);
   if (!f) return;
   const c = cableAt(end.item, end.port);
-  const items = [];
+  const items = [['link', 'Signalpfad verfolgen', () => cvShowPath(end)], '-'];
   const set = (props, msg) => () => {
     commit();
     setPortProps(f.item, [end.port], props);
@@ -568,4 +584,19 @@ function pcvMenu(e) {
     ]);
   }
   if (items.length) ctxMenu(e.clientX, e.clientY, items, 260, 'cvmenu');
+}
+
+/** Shows the signal path of a port in the side panel of the patch view and highlights its cables. */
+function cvShowPath(e) {
+  const paths = tracePaths(e);
+  const cables = new Set(
+    paths
+      .flat()
+      .filter((s) => s.t === 'cable')
+      .map((s) => s.cable),
+  );
+  PCV.path = { start: e, paths, cables };
+  PCV.sel = null;
+  PCV.first = null;
+  renderCV();
 }

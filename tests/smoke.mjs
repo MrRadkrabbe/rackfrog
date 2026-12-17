@@ -805,6 +805,119 @@ await test('v0.10: patch cables between ports with checks and numbering', async 
   assert(r.left === 0, 'pruned');
 });
 
+await test('v0.10: signal path through cassettes and fixed cabling with breakout check', async () => {
+  const r = await page.evaluate(() => {
+    const [A, B] = rackRoomRacks();
+    const nameB = B.name;
+    B.name = 'Testziel';
+    const put = (rack, it) => {
+      rack.items = rack.items.filter((i) => i.u + i.h - 1 < it.u || i.u > it.u + it.h - 1);
+      rack.items.push(it);
+      return it;
+    };
+    const sw = put(
+      A,
+      Object.assign(
+        itemFromTpl(
+          TPL.find((x) => x.id === 'tpl_n9k_9332d_gx2b'),
+          A,
+          {},
+        ),
+        { u: 46, side: 'F' },
+      ),
+    );
+    const qdd = devPorts(sw).find((p) => p.form === 'QSFP-DD');
+    setPortProps(sw, [qdd.key], { tx: 'QDD-400G-DR4-S' });
+    const cas = put(
+      A,
+      normItem({
+        name: 'Test-Kassette',
+        cat: 'patch',
+        panel: 'breakout',
+        h: 1,
+        u: 44,
+        side: 'F',
+        segs: [{ conn: 'CASS', n: 12, target: '' }],
+      }),
+    );
+    const pa = put(
+      A,
+      normItem({
+        name: 'Test-Feld A',
+        cat: 'patch',
+        panel: 'block',
+        h: 1,
+        u: 43,
+        side: 'F',
+        segs: [{ conn: 'LCDU', n: 6, target: B.name }],
+      }),
+    );
+    const pb = put(
+      B,
+      normItem({
+        name: 'Test-Feld B',
+        cat: 'patch',
+        panel: 'block',
+        h: 1,
+        u: 43,
+        side: 'F',
+        segs: [{ conn: 'LCDU', n: 6, target: A.name }],
+      }),
+    );
+    const sw2 = put(
+      B,
+      Object.assign(
+        itemFromTpl(
+          TPL.find((x) => x.id === 'tpl_n9k_93600cd_gx'),
+          B,
+          {},
+        ),
+        { u: 46, side: 'F' },
+      ),
+    );
+    const q28 = devPorts(sw2).filter((p) => p.form === 'QSFP28');
+    setPortProps(sw2, [q28[0].key], { tx: 'QSFP-100G-DR-S' });
+    setPortProps(sw2, [q28[1].key], { tx: 'QSFP-100G-LR4-S' });
+    const n0 = cablesOf().length;
+    addCable({ item: sw.id, port: qdd.key }, { item: cas.id, port: '0:0:mpo' });
+    addCable({ item: cas.id, port: '0:0:0' }, { item: pa.id, port: '0:0' });
+    addCable({ item: pb.id, port: '0:0' }, { item: sw2.id, port: q28[0].key });
+    addCable({ item: cas.id, port: '0:0:1' }, { item: pa.id, port: '0:1' });
+    addCable({ item: pb.id, port: '0:1' }, { item: sw2.id, port: q28[1].key });
+    const paths = tracePaths({ item: sw.id, port: qdd.key });
+    const ends = paths.map((p) => p.filter((s) => s.t === 'port').at(-1));
+    const back = tracePaths({ item: sw2.id, port: q28[0].key });
+    const out = {
+      n: paths.length,
+      first: ends[0] && ends[0].dev + ' ' + paths[0][0].name,
+      ok0: pathNotes(paths[0]).some((x) => !x.bad && /Breakout/.test(x.txt)),
+      bad1: pathNotes(paths[1]).some((x) => x.bad && /QSFP-100G-DR-S/.test(x.txt)),
+      open2: paths[2].at(-1).t === 'end',
+      backEnd: back[0].filter((s) => s.t === 'port').at(-1).name,
+      trunk: paths[0].some((s) => s.t === 'trunk') && paths[0].some((s) => s.t === 'cass'),
+      html: /spt-path/.test(pathHtml(paths)),
+      sw2: sw2.name,
+      sub: devPorts(sw).find((p) => p.key === qdd.key).sub[0].name,
+    };
+    for (const [rk, it] of [
+      [A, sw],
+      [A, cas],
+      [A, pa],
+      [B, pb],
+      [B, sw2],
+    ])
+      rk.items = rk.items.filter((i) => i !== it);
+    pruneCables();
+    renderAll();
+    return { ...out, left: cablesOf().length - n0 };
+  });
+  assert(r.n === 4, 'four lanes ' + JSON.stringify(r));
+  assert(r.first === r.sw2 + ' ' + r.sub, 'lane 1 reaches the far switch ' + JSON.stringify(r));
+  assert(r.ok0 && r.bad1 && r.open2 && r.trunk && r.html, 'notes ' + JSON.stringify(r));
+  assert(r.backEnd === r.sub, 'backwards to the breakout sub-port ' + JSON.stringify(r));
+  assert(r.left === 0, 'pruned');
+});
+
 await test('no runtime errors', async () => {
   assert(errors.length === 0, errors.join('; '));
 });

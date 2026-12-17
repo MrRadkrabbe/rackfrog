@@ -2428,3 +2428,124 @@
   color: var(--text3);
   padding: 4px 8px 6px;
 }
+
+/* patch button in the rack header */
+.rack-h .nm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rk-patch {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--text2);
+  font-size: 11px;
+  cursor: pointer;
+}
+.rk-patch:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* signal path */
+.cv-wires .wire.dim {
+  opacity: 0.15;
+}
+.spt-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+.spt-path {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg2, rgba(255, 255, 255, 0.03));
+}
+.spt-h {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+.spt-port {
+  position: static;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+}
+.spt-port.dev {
+  border-left: 3px solid var(--accent);
+}
+.spt-port.panel {
+  border-left: 3px solid var(--text3);
+}
+.spt-port span {
+  font-weight: 700;
+  text-align: right;
+}
+.spt-port em {
+  grid-column: 1 / -1;
+  font-style: normal;
+  color: var(--text3);
+  font-size: 11px;
+}
+.spt-link {
+  position: relative;
+  padding: 7px 8px 7px 24px;
+  font-size: 11.5px;
+  color: var(--text2);
+}
+.spt-link i {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--text3);
+}
+.spt-link.cable {
+  cursor: pointer;
+}
+.spt-link.cable:hover {
+  color: var(--text);
+}
+.spt-link.cable i {
+  background: #f2c94c;
+}
+.spt-link.trunk i {
+  background: repeating-linear-gradient(180deg, var(--accent) 0 4px, transparent 4px 7px);
+}
+.spt-link.cass i {
+  background: #3fbf7f;
+}
+.spt-end {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--text3);
+}
+.spt-note {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #3fbf7f;
+}
+.spt-note.bad {
+  color: var(--warn, #f2a93b);
+}

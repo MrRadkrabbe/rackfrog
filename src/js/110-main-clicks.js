@@ -57,6 +57,12 @@ $('#main').addEventListener('click', (e) => {
     return;
   }
   if (UI.view === 'floor' && floorClick(e)) return;
+  const cvo = t.closest('[data-cvopen]');
+  if (cvo) {
+    e.stopPropagation();
+    openCablingView(cvo.dataset.cvopen);
+    return;
+  }
   const rcf = t.closest('[data-rconf]');
   if (rcf) {
     openRackConflicts(rcf.dataset.rconf);
