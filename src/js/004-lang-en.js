@@ -1330,4 +1330,9 @@ const LANG_EN = {
   '– jetzt den zweiten Port anklicken': '– now click the second port',
   '{} Geräte mit Ports': '{} devices with ports',
   'Keine Geräte mit Ports auf dieser Seite.': 'No devices with ports on this side.',
+  'Transceiver entfernen': 'Remove transceiver',
+  'Status: {}': 'State: {}',
+  'Kabel {} bearbeiten': 'Edit cable {}',
+  'Kabel {} löschen': 'Delete cable {}',
+  '{}: kein Transceiver': '{}: no transceiver',
 };

@@ -35,6 +35,9 @@
   "{GestellA}-{PortA}/{GestellB}-{PortB}"), type, length (suggested from the height difference plus slack,
   rounded to standard lengths, or entered by hand), state (planned / laid / measured) and note. Cables of a
   deleted device are removed.
+- **Transceivers in the patch view (beta6):** right-click a device port to fit or remove a transceiver (only
+  the ones fitting the port form) or set its state; the side panel shows transceiver and state of the clicked
+  port and of both ends of a selected cable.
 - **QSFP-DD ports (beta4)** take all three breakout optics: QDD-400G-DR4-S, QSFP-100G-PSM4-S and
   QSFP-4X10G-LR-S (QSFP-DD is backwards compatible with QSFP28 and QSFP+), and QSFP-40G-LR4.
 - Fix (beta2): a name clash in beta1 broke the port counts of patch panels (chips below the rack, Excel import

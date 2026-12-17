@@ -198,6 +198,7 @@ function openCablingView(rackId) {
   body.addEventListener('click', pcvClick);
   body.addEventListener('change', pcvChange);
   body.addEventListener('input', pcvInput);
+  body.addEventListener('contextmenu', pcvMenu);
   bg.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && (PCV?.first || PCV?.drag)) {
       e.stopPropagation();
@@ -271,6 +272,7 @@ function renderCV() {
       )}</div>
       <div class="wctx">${sel.lenAuto ? 'Länge vorgeschlagen' : 'Länge von Hand eingetragen'}${sug ? ` · Vorschlag ${String(sug).replace('.', ',')} m` : ''}${!sel.lenAuto && sug ? ' · <a href="#" class="cv-link" data-cva="lenauto">Vorschlag übernehmen</a>' : ''}</div>
       ${fld('Notiz', `<input data-cv="note" value="${esc(sel.note || '')}">`)}
+      ${cvPortFields(sel.a, 'A')}${cvPortFields(sel.b, 'B')}
       ${(() => {
         const w = checkCable(sel.a, sel.b, sel);
         return [...w.errs, ...w.warns]
@@ -284,7 +286,7 @@ function renderCV() {
   } else {
     side = `<div class="pe-h">${cabs.length} Kabel</div>
       <div class="wctx">Port auf einen anderen Port ziehen – oder erst den einen, dann den anderen anklicken. Esc bricht ab.</div>
-      ${PCV.first ? `<div class="cv-first">Start: <b>${esc(endInfo(PCV.first)?.dev || '')} ${esc(endInfo(PCV.first)?.name || '')}</b> – jetzt den zweiten Port anklicken</div>` : ''}
+      ${PCV.first ? `<div class="cv-first">Start: <b>${esc(endInfo(PCV.first)?.dev || '')} ${esc(endInfo(PCV.first)?.name || '')}</b> – jetzt den zweiten Port anklicken</div>${cvPortFields(PCV.first)}` : ''}
       <div class="cv-list">${
         cabs
           .map((c) => {
@@ -445,6 +447,16 @@ function pcvClick(e) {
   renderCV();
 }
 function pcvChange(e) {
+  const pf = e.target.closest('[data-cvp]');
+  if (pf) {
+    const [item, port] = pf.dataset.cvport.split('|');
+    const f = findItem(item);
+    if (!f) return;
+    commit();
+    setPortProps(f.item, [port], { [pf.dataset.cvp]: pf.value });
+    renderAll();
+    return renderCV();
+  }
   const t = e.target.closest('[data-cv]');
   const c = t && cablesOf().find((x) => x.id === PCV.sel);
   if (!c) return;
@@ -472,4 +484,88 @@ function pcvDelete() {
   toast(`${c.no} gelöscht`);
   renderAll();
   renderCV();
+}
+
+/** Transceiver and state of a device port, editable in the side panel of the patch view ('' for panel ports). */
+function cvPortFields(e, tag = '') {
+  const f = findItem(e.item);
+  if (!f || f.item.cat === 'patch') return '';
+  const pb = portByKey(f.item, e.port);
+  if (!pb) return '';
+  const p = pb.port,
+    key = esc(e.item + '|' + e.port);
+  const txs = txFor(p.form);
+  return `<div class="cv-port"><div class="setlbl">${tag ? tag + ' · ' : ''}${esc(f.item.name)} ${esc(pb.name)} · ${esc(p.form)}</div><div>
+    ${
+      txs.length
+        ? fld(
+            'Transceiver',
+            `<select data-cvp="tx" data-cvport="${key}"><option value="">– keiner –</option>${txs
+              .map(
+                (t) =>
+                  `<option value="${t}" ${p.tx === t ? 'selected' : ''}>${t}${TX_TYPES[t].bo ? ` · ${TX_TYPES[t].bo.n}×${TX_TYPES[t].bo.speed}G` : ''}</option>`,
+              )
+              .join('')}</select>`,
+          )
+        : ''
+    }${fld(
+      'Status',
+      `<select data-cvp="st" data-cvport="${key}">${Object.entries(PORT_ST)
+        .map(([k, l]) => `<option value="${k}" ${p.st === k ? 'selected' : ''}>${l}</option>`)
+        .join('')}</select>`,
+    )}</div></div>`;
+}
+/** Right-click on a port in the patch view: transceiver, state, delete cable. */
+function pcvMenu(e) {
+  const end = cvEndOf(e.target);
+  if (!end) return;
+  e.preventDefault();
+  const f = findItem(end.item);
+  if (!f) return;
+  const c = cableAt(end.item, end.port);
+  const items = [];
+  const set = (props, msg) => () => {
+    commit();
+    setPortProps(f.item, [end.port], props);
+    toast(msg, 'ok');
+    renderAll();
+    renderCV();
+  };
+  if (f.item.cat !== 'patch') {
+    const pb = portByKey(f.item, end.port);
+    if (pb) {
+      items.push({
+        html: `<div class="ctxhead">${esc(f.item.name)} ${esc(pb.name)} · ${esc(pb.port.form)}</div>`,
+        click: () => false,
+      });
+      for (const t of txFor(pb.port.form))
+        items.push([
+          pb.port.tx === t ? 'check' : 'circle',
+          `${t}${TX_TYPES[t].bo ? ` · Breakout ${TX_TYPES[t].bo.n}×${TX_TYPES[t].bo.speed}G` : ` · ${TX_TYPES[t].speed}G`}`,
+          set({ tx: t }, `${pb.name}: ${t}`),
+        ]);
+      if (pb.port.tx)
+        items.push(['x', 'Transceiver entfernen', set({ tx: '' }, `${pb.name}: kein Transceiver`)]);
+      items.push('-');
+      for (const [k, l] of Object.entries(PORT_ST))
+        items.push([
+          pb.port.st === k ? 'check' : 'circle',
+          `Status: ${l}`,
+          set({ st: k }, `${pb.name}: ${l}`),
+        ]);
+    }
+  }
+  if (c) {
+    if (items.length) items.push('-');
+    items.push(['edit', `Kabel ${c.no} bearbeiten`, () => ((PCV.sel = c.id), renderCV())]);
+    items.push([
+      'trash',
+      `Kabel ${c.no} löschen`,
+      () => {
+        PCV.sel = c.id;
+        pcvDelete();
+      },
+    ]);
+  }
+  if (items.length) ctxMenu(e.clientX, e.clientY, items, 260, 'cvmenu');
 }
