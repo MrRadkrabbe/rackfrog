@@ -151,6 +151,37 @@ function portRange(ps) {
   return pa === pb && m ? `${a}–${m[1]}` : `${a} – ${b}`;
 }
 
+/**
+ * SVG of a fitted transceiver seen from the front, filling the cage (x, y, w, h): metal housing, the connector
+ * (LC duplex, MPO or RJ45) and the pull tab – blue for LC optics, green for MPO (breakout), grey for RJ45.
+ */
+function txModuleSvg(tx, x, y, w, h) {
+  const t = TX_TYPES[tx];
+  if (!t) return '';
+  const tab = t.conn === 'MPO-12' ? '#8fe33a' : t.conn === 'RJ45' ? '#9aa0a6' : '#4fb3e8';
+  const cx = x + w / 2,
+    cy = y + h * 0.44;
+  let s = `<g class="txm"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) * 0.08}" fill="#cfd3da" stroke="#7d838c" stroke-width="${Math.min(w, h) * 0.04}"/>`;
+  if (t.conn === 'LC') {
+    const pw = w * 0.2,
+      ph = h * 0.46,
+      gap = w * 0.08;
+    for (const dx of [-gap / 2 - pw, gap / 2])
+      s += `<rect x="${cx + dx}" y="${cy - ph / 2}" width="${pw}" height="${ph}" rx="${pw * 0.15}" fill="#1b1d22"/><circle cx="${cx + dx + pw / 2}" cy="${cy}" r="${pw * 0.22}" fill="#e8eaee"/>`;
+  } else if (t.conn === 'MPO-12') {
+    const mw = w * 0.56,
+      mh = h * 0.3;
+    s += `<rect x="${cx - mw / 2}" y="${cy - mh / 2}" width="${mw}" height="${mh}" rx="${mh * 0.2}" fill="#1b1d22"/><rect x="${cx - mw * 0.12}" y="${cy - mh / 2 - mh * 0.35}" width="${mw * 0.24}" height="${mh * 0.35}" fill="#1b1d22"/>`;
+  } else {
+    const jw = w * 0.62,
+      jh = h * 0.5;
+    s += `<rect x="${cx - jw / 2}" y="${cy - jh / 2}" width="${jw}" height="${jh}" rx="${jh * 0.08}" fill="#1b1d22"/><rect x="${cx - jw * 0.18}" y="${cy + jh / 2 - jh * 0.05}" width="${jw * 0.36}" height="${jh * 0.22}" fill="#1b1d22"/>`;
+  }
+  // pull tab (bail) at the bottom edge
+  s += `<rect x="${x + w * 0.12}" y="${y + h * 0.8}" width="${w * 0.76}" height="${h * 0.12}" rx="${h * 0.05}" fill="${tab}"/></g>`;
+  return s;
+}
+
 /* ---------- Patch panel ports ---------- */
 /** Fills a port name pattern: {B} block, {P} port in block, {N} running number, {K} cassette, {G} group, {L} LC. */
 const fillPortPat = (pat, v) => String(pat).replace(/\{([BPNKGL])\}/g, (_, k) => (v[k] != null ? v[k] : ''));
@@ -269,6 +300,7 @@ function portPanelSvg(it, opts = {}) {
       if (on)
         svg += `<rect x="${ppx - 1.1}" y="${ppy - 1.1}" width="${f.w + 2.2}" height="${f.h + 2.2}" rx="1.2" fill="rgba(71,151,255,.18)" stroke="#4797ff" stroke-width=".7"/>`;
       svg += nicPortSvg(p.form, ppx, ppy, p.st === 'def' ? '#e5484d' : k.color);
+      if (p.tx) svg += txModuleSvg(p.tx, ppx + 0.4, ppy + 0.4, f.w - 0.8, f.h - 0.8);
       if (p.st === 'res')
         svg += `<rect x="${ppx - 0.6}" y="${ppy - 0.6}" width="${f.w + 1.2}" height="${f.h + 1.2}" rx="1" fill="none" stroke="#e5c33b" stroke-width=".5" stroke-dasharray="1.2 .8"/>`;
       if (p.st === 'def')
@@ -555,6 +587,7 @@ function faceplateSvg(it, opts = {}) {
         e += `<path d="M${px + 1.4} ${py + 1.4}h${g.d.w - 2.8}v${g.d.h - 4}h-${(g.d.w - 2.8) * 0.3}v1.4h-${(g.d.w - 2.8) * 0.4}v-1.4h-${(g.d.w - 2.8) * 0.3}z" fill="#1b1d22" stroke="#3a3e46" stroke-width=".25"/>`;
       else
         e += `<rect x="${px + 1}" y="${py + 1.1}" width="${g.d.w - 2}" height="${g.d.h - 2.2}" rx=".3" fill="#16181c" stroke="#30343b" stroke-width=".25"/><line x1="${px + 2}" y1="${py + g.d.h / 2}" x2="${px + g.d.w - 2}" y2="${py + g.d.h / 2}" stroke="#2a2d33" stroke-width=".5"/>`;
+      if (p.tx) e += txModuleSvg(p.tx, px + 0.25, py + 0.25, g.d.w - 0.5, g.d.h - 0.5);
       // port kind as a coloured edge, transceiver as LED
       if (p.kind)
         e += `<rect x="${px + 0.6}" y="${py + g.d.h - 1.1}" width="${g.d.w - 1.2}" height=".55" rx=".25" fill="${k.color}"/>`;

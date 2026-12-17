@@ -35,6 +35,9 @@
   "{GestellA}-{PortA}/{GestellB}-{PortB}"), type, length (suggested from the height difference plus slack,
   rounded to standard lengths, or entered by hand), state (planned / laid / measured) and note. Cables of a
   deleted device are removed.
+- **Fitted transceivers are drawn (beta7)** in the port (front panel, port drawing, patch view): metal housing,
+  connector (LC duplex, MPO or RJ45) and pull tab – blue for LC optics, green for MPO breakout optics, grey for
+  RJ45.
 - **Transceivers in the patch view (beta6):** right-click a device port to fit or remove a transceiver (only
   the ones fitting the port form) or set its state; the side panel shows transceiver and state of the clicked
   port and of both ends of a selected cable.
