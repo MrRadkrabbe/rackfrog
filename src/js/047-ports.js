@@ -79,7 +79,7 @@ function devPorts(it) {
     const n = Math.min(128, Math.max(0, Math.round(+x?.n || 0)));
     if (!n) return;
     const pre = x.pre != null ? String(x.pre) : dpre;
-    const num = +x.start > 0 ? Math.round(+x.start) : next[pre] || 1;
+    const num = x.start != null && x.start !== '' && +x.start >= 0 ? Math.round(+x.start) : next[pre] || 1;
     for (let i = 0; i < n; i++) {
       const key = `g${gi}.${i}`,
         name = pre + (num + i),
@@ -89,7 +89,7 @@ function devPorts(it) {
         key,
         name,
         form: PORT_FORMS[x.form] ? x.form : 'RJ45',
-        kind: x.kind,
+        kind: pr.kind === '-' ? '' : pr.kind || x.kind, // a port can have its own kind ('-' = none)
         gi,
         i,
         tx: t ? pr.tx : '',
@@ -349,6 +349,18 @@ function renderPE() {
           .map(([k, l]) => `<option value="${k}" ${curSt === k ? 'selected' : ''}>${l}</option>`)
           .join('')}</select>`,
       )}
+      ${fld(
+        'Port-Art',
+        `<select data-pe="kind">${same('kind') === null ? '<option value="__keep" selected>— (verschieden)</option>' : ''}${[
+          { id: '', name: 'Ohne Funktion' },
+          ...portKinds(),
+        ]
+          .map(
+            (k) =>
+              `<option value="${esc(k.id)}" ${same('kind') === k.id ? 'selected' : ''}>${esc(k.name)}</option>`,
+          )
+          .join('')}</select>`,
+      )}
       ${one ? fld('Notiz', `<input data-pe="note" value="${esc(one.note)}">`) : ''}
       ${
         one && one.tx
@@ -366,7 +378,10 @@ function renderPE() {
           : ''
       }`;
   }
-  body.innerHTML = `<div class="pe-main"><div class="pe-svg">${portPanelSvg(it, { maxW: 300, px: 2.6, sel: PE.sel, act: true })}</div>
+  const draw = isFaceDev(it)
+    ? faceplateSvg(it, { px: 1.62, sel: PE.sel, act: true })
+    : portPanelSvg(it, { maxW: 300, px: 2.6, sel: PE.sel, act: true });
+  body.innerHTML = `<div class="pe-main"><div class="pe-svg">${draw}</div>
       <div class="pe-tools"><button class="btn ghost" data-pea="all">Alle auswählen</button><button class="btn ghost" data-pea="none">Auswahl aufheben</button>
       <span class="pe-leg"><i style="background:#3fbf7f"></i>Transceiver <i class="res"></i>Reserviert <i style="background:#e5484d"></i>Defekt</span></div></div>
     <div class="pe-side">${side}</div>`;
@@ -400,7 +415,13 @@ function peChange(e) {
   const f = PE && findItem(PE.id);
   if (!t || !f || !PE.sel.size || t.value === '__keep') return;
   commit();
-  setPortProps(f.item, [...PE.sel], { [t.dataset.pe]: t.value });
+  if (t.dataset.pe === 'kind') {
+    // a port kind equal to the row's kind is not stored separately
+    for (const k of PE.sel) {
+      const gk = f.item.nics?.[+k.slice(1).split('.')[0]]?.kind || '';
+      setPortProps(f.item, [k], { kind: t.value === gk ? '' : t.value || '-' });
+    }
+  } else setPortProps(f.item, [...PE.sel], { [t.dataset.pe]: t.value });
   // a breakout optic replaced by another: properties of the old sub-ports go
   if (t.dataset.pe === 'tx' && f.item.ports)
     for (const k of Object.keys(f.item.ports))
@@ -412,4 +433,240 @@ function peChange(e) {
         delete f.item.ports[k];
   renderAll();
   renderPE();
+}
+
+/* ---------- Front panel (switches and routers) ---------- */
+/** Switches and routers with interfaces are drawn as a real front panel. */
+const isFaceDev = (it) => ['switch', 'router'].includes(it.devtype) && nicsOf(it).length > 0;
+/** Zoom from which the rack view shows the front panel instead of the plain device bar. */
+const FACE_ZOOM = 1.25;
+/** Size of the port cages in mm (opening incl. frame). */
+const FP_DIM = {
+  RJ45: { w: 11.8, h: 9.8 },
+  SFP: { w: 13.8, h: 8.8 },
+  'SFP+': { w: 13.8, h: 8.8 },
+  SFP28: { w: 13.8, h: 8.8 },
+  'QSFP+': { w: 18.6, h: 9.2 },
+  QSFP28: { w: 18.6, h: 9.2 },
+  'QSFP-DD': { w: 19.4, h: 10 },
+};
+/** Port layout of an interface row: rows (1/2), numbering (odd top / even bottom, or row by row), block size. */
+function fpLayout(x, n) {
+  const rows = +x.rows === 1 || +x.rows === 2 ? +x.rows : n >= 2 ? 2 : 1;
+  return {
+    rows,
+    ord: x.ord === 'row' ? 'row' : 'oe',
+    blk: Math.max(0, Math.round(+x.blk || 0)),
+    mark: x.mark || '',
+  };
+}
+/** Position (column, row) of the i-th port of a row with n ports. */
+function fpPos(lay, i, n) {
+  if (lay.rows === 1) return { c: i, r: 0 };
+  if (lay.ord === 'row') {
+    const cols = Math.ceil(n / 2);
+    return { c: i % cols, r: Math.floor(i / cols) };
+  }
+  return { c: Math.floor(i / 2), r: i % 2 };
+}
+/**
+ * SVG of the front panel in mm (19" = 482.6 mm, 1 RU = 44.45 mm): rack ears, name and status LEDs on the left,
+ * the interface rows from left to right with port numbers above (top row) and below (bottom row) like on the
+ * device. LEDs: green = transceiver fitted; dashed yellow frame = reserved; red cross = defective.
+ * opts: px (pixels per mm; 0 = fill the parent), sel (Set of keys), act (clickable).
+ */
+function faceplateSvg(it, opts = {}) {
+  const ps = devPorts(it),
+    sel = opts.sel || new Set();
+  const ru = Math.max(1, Math.round(it.h || 1));
+  const W = 482.6,
+    H = 44.45 * ru;
+  const LAB = 3.6,
+    RG = 1.4,
+    CG = 1.6,
+    BG = 3.2,
+    SG = 5;
+  const groups = [];
+  for (const p of ps) {
+    let g = groups.find((x) => x.gi === p.gi);
+    if (!g) {
+      const x = it.nics[p.gi] || {};
+      groups.push((g = { gi: p.gi, x, ports: [] }));
+    }
+    g.ports.push(p);
+  }
+  for (const g of groups) {
+    const n = g.ports.length;
+    g.lay = fpLayout(g.x, n);
+    g.d = FP_DIM[g.ports[0].form] || FP_DIM.RJ45;
+    g.cols = g.lay.rows === 1 ? n : Math.ceil(n / 2);
+    const nb = g.lay.blk ? Math.ceil(g.cols / g.lay.blk) - 1 : 0;
+    g.colX = (c) => c * (g.d.w + CG) + (g.lay.blk ? Math.floor(c / g.lay.blk) * BG : 0);
+    g.w = g.cols * (g.d.w + CG) - CG + nb * BG;
+    g.h = g.lay.rows * g.d.h + (g.lay.rows - 1) * RG + 2 * LAB;
+  }
+  const x0 = 50,
+    x1 = W - 19;
+  const total = groups.reduce((a, g) => a + g.w, 0) + Math.max(0, groups.length - 1) * SG;
+  const s = Math.min(1, (x1 - x0) / total, (H - 4) / Math.max(...groups.map((g) => g.h)));
+  const pid = 'fp' + String(it.id).replace(/\W/g, '');
+  let body = '';
+  let gx = x0;
+  for (const g of groups) {
+    const gy = (H - g.h * s) / 2;
+    let q = `<g transform="translate(${gx.toFixed(2)} ${gy.toFixed(2)}) scale(${s.toFixed(4)})">`;
+    if (g.lay.mark) {
+      q += `<rect x="-1" y="0" width="${g.w + 2}" height="${LAB}" rx=".8" fill="${esc(g.lay.mark)}"/>`;
+      if (g.lay.rows === 2)
+        q += `<rect x="-1" y="${g.h - LAB}" width="${g.w + 2}" height="${LAB}" rx=".8" fill="${esc(g.lay.mark)}"/>`;
+    }
+    if (g.lay.blk)
+      for (let b = g.lay.blk; b < g.cols; b += g.lay.blk) {
+        const lx = g.colX(b) - BG / 2 - CG / 2;
+        q += `<line x1="${lx}" y1="${LAB - 0.6}" x2="${lx}" y2="${g.h - LAB + 0.6}" stroke="#5b5f68" stroke-width=".35"/>`;
+      }
+    g.ports.forEach((p, i) => {
+      const { c, r } = fpPos(g.lay, i, g.ports.length);
+      const px = g.colX(c),
+        py = LAB + r * (g.d.h + RG);
+      const k = portKind(p.kind);
+      const on = sel.has(p.key);
+      const num = (p.name.match(/(\d+)$/) || [])[1] || String(i + 1);
+      const tip = [
+        p.name,
+        p.form,
+        p.tx,
+        p.sub.length ? `Breakout ${p.sub.map((x) => x.name).join(', ')}` : '',
+        p.kind ? k.name : '',
+        p.st ? PORT_ST[p.st] : '',
+        p.note,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const ly = r === 0 ? LAB - 1 : g.h - 0.9;
+      let e = `<g class="pport${opts.act ? ' act' : ''}" data-port="${p.key}"><title>${esc(tip)}</title>`;
+      e += `<text x="${px + g.d.w / 2}" y="${ly}" font-size="2.5" font-weight="700" fill="${g.lay.mark ? '#14161a' : '#c9ccd3'}" text-anchor="middle">${esc(num)}${p.sub.length ? `<tspan font-size="1.8" fill="${g.lay.mark ? '#14161a' : k.color}"> ×${p.sub.length}</tspan>` : ''}</text>`;
+      if (on)
+        e += `<rect x="${px - 0.9}" y="${py - 0.9}" width="${g.d.w + 1.8}" height="${g.d.h + 1.8}" rx="1.2" fill="rgba(71,151,255,.25)" stroke="#4797ff" stroke-width=".6"/>`;
+      // cage: silver frame, dark opening; RJ45 with the latch notch
+      e += `<rect x="${px}" y="${py}" width="${g.d.w}" height="${g.d.h}" rx=".5" fill="#0c0d10" stroke="${p.st === 'def' ? '#e5484d' : '#aeb3bb'}" stroke-width=".45"/>`;
+      if (p.form === 'RJ45')
+        e += `<path d="M${px + 1.4} ${py + 1.4}h${g.d.w - 2.8}v${g.d.h - 4}h-${(g.d.w - 2.8) * 0.3}v1.4h-${(g.d.w - 2.8) * 0.4}v-1.4h-${(g.d.w - 2.8) * 0.3}z" fill="#1b1d22" stroke="#3a3e46" stroke-width=".25"/>`;
+      else
+        e += `<rect x="${px + 1}" y="${py + 1.1}" width="${g.d.w - 2}" height="${g.d.h - 2.2}" rx=".3" fill="#16181c" stroke="#30343b" stroke-width=".25"/><line x1="${px + 2}" y1="${py + g.d.h / 2}" x2="${px + g.d.w - 2}" y2="${py + g.d.h / 2}" stroke="#2a2d33" stroke-width=".5"/>`;
+      // port kind as a coloured edge, transceiver as LED
+      if (p.kind)
+        e += `<rect x="${px + 0.6}" y="${py + g.d.h - 1.1}" width="${g.d.w - 1.2}" height=".55" rx=".25" fill="${k.color}"/>`;
+      if (p.tx) e += `<circle cx="${px + g.d.w - 1.5}" cy="${py + 1.5}" r=".75" fill="#3fbf7f"/>`;
+      if (p.st === 'res')
+        e += `<rect x="${px - 0.5}" y="${py - 0.5}" width="${g.d.w + 1}" height="${g.d.h + 1}" rx=".8" fill="none" stroke="#e5c33b" stroke-width=".45" stroke-dasharray="1.1 .7"/>`;
+      if (p.st === 'def')
+        e += `<path d="M${px + 2} ${py + 1.5}L${px + g.d.w - 2} ${py + g.d.h - 1.5}M${px + g.d.w - 2} ${py + 1.5}L${px + 2} ${py + g.d.h - 1.5}" stroke="#e5484d" stroke-width=".6"/>`;
+      e += '</g>';
+      q += e;
+    });
+    body += q + '</g>';
+    gx += (g.w + SG) * s;
+  }
+  // chassis, ears, name and status LEDs
+  const ear = (x) =>
+    `<rect x="${x}" y="0" width="15.4" height="${H}" fill="url(#${pid}e)"/>` +
+    [6.35, H - 6.35]
+      .map((y) => `<rect x="${x + 4.6}" y="${y - 1.6}" width="6.2" height="3.2" rx="1.6" fill="#16181c"/>`)
+      .join('');
+  const nameX = 19.5;
+  const svg = `<svg class="fpsvg" viewBox="0 0 ${W} ${H}" ${opts.px ? `width="${Math.round(W * opts.px)}"` : 'preserveAspectRatio="none"'} font-family="Lato,Inter,Segoe UI,Arial,sans-serif">
+    <defs><linearGradient id="${pid}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f46"/><stop offset="1" stop-color="#25282d"/></linearGradient>
+    <linearGradient id="${pid}e" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2d33"/><stop offset="1" stop-color="#3a3e45"/></linearGradient>
+    <pattern id="${pid}p" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><circle cx=".9" cy=".9" r=".34" fill="#1a1c20"/></pattern></defs>
+    <rect x="0" y="0" width="${W}" height="${H}" rx="1" fill="url(#${pid}b)"/>
+    <rect x="16" y="1.2" width="${W - 32}" height="${H - 2.4}" fill="url(#${pid}p)" opacity=".55"/>
+    ${ear(0)}${ear(W - 15.4)}
+    <rect x="${nameX - 1.5}" y="2" width="30" height="${H - 4}" rx="1" fill="#23262b"/>
+    <text x="${nameX}" y="${H / 2 - 4}" font-size="${Math.min(3.3, 27 / Math.max(1, String(it.name || '').length * 0.58)).toFixed(2)}" font-weight="800" fill="#eef0f3">${esc(String(it.name || '').slice(0, 28))}</text>
+    <text x="${nameX}" y="${H / 2}" font-size="2.2" fill="#9ca1aa">${esc(String(it.type || '').slice(0, 24))}</text>
+    ${['BCN', 'STS', 'ENV']
+      .map(
+        (l, i) =>
+          `<circle cx="${nameX + 1 + i * 8}" cy="${H - 7.5}" r=".85" fill="${i === 1 ? '#3fbf7f' : '#4a4e56'}"/><text x="${nameX + 2.6 + i * 8}" y="${H - 6.8}" font-size="1.9" fill="#8b9098">${l}</text>`,
+      )
+      .join('')}
+    ${body}</svg>`;
+  return svg;
+}
+
+/* ---------- Built-in Nexus templates ---------- */
+/** Cisco Nexus front panels (port counts from the Cisco data sheets, power as an estimate). */
+const NEXUS_TEMPLATES = [
+  {
+    id: 'tpl_n9k_9332d_gx2b',
+    name: 'Nexus 9332D-GX2B',
+    type: 'N9K-C9332D-GX2B',
+    elec: 600,
+    nics: [
+      { n: 2, form: 'SFP+', kind: '', start: 33, rows: 2 },
+      { n: 24, form: 'QSFP-DD', kind: '', start: 1, blk: 2 },
+      { n: 8, form: 'QSFP-DD', kind: '', blk: 2, mark: '#8fe33a' },
+      { n: 1, form: 'RJ45', kind: 'mgmt', pre: 'mgmt', start: 0 },
+    ],
+  },
+  {
+    id: 'tpl_n9k_93600cd_gx',
+    name: 'Nexus 93600CD-GX',
+    type: 'N9K-C93600CD-GX',
+    elec: 700,
+    nics: [
+      { n: 28, form: 'QSFP28', kind: '' },
+      { n: 8, form: 'QSFP-DD', kind: '', mark: '#4fb3e8' },
+      { n: 1, form: 'RJ45', kind: 'mgmt', pre: 'mgmt', start: 0 },
+    ],
+  },
+  {
+    id: 'tpl_n9k_93180yc_fx3',
+    name: 'Nexus 93180YC-FX3',
+    type: 'N9K-C93180YC-FX3',
+    elec: 400,
+    nics: [
+      { n: 48, form: 'SFP28', kind: '', blk: 12 },
+      { n: 6, form: 'QSFP28', kind: '' },
+      { n: 1, form: 'RJ45', kind: 'mgmt', pre: 'mgmt', start: 0 },
+    ],
+  },
+  {
+    id: 'tpl_n9k_93108tc_fx3p',
+    name: 'Nexus 93108TC-FX3P',
+    type: 'N9K-C93108TC-FX3P',
+    elec: 450,
+    nics: [
+      { n: 48, form: 'RJ45', kind: '', blk: 8 },
+      { n: 6, form: 'QSFP28', kind: '' },
+      { n: 1, form: 'RJ45', kind: 'mgmt', pre: 'mgmt', start: 0 },
+    ],
+  },
+  {
+    id: 'tpl_n9k_9348gc_fx3',
+    name: 'Nexus 9348GC-FX3',
+    type: 'N9K-C9348GC-FX3',
+    elec: 250,
+    nics: [
+      { n: 48, form: 'RJ45', kind: '', blk: 6 },
+      { n: 4, form: 'SFP28', kind: '' },
+      { n: 2, form: 'QSFP28', kind: '' },
+      { n: 1, form: 'RJ45', kind: 'mgmt', pre: 'mgmt', start: 0 },
+    ],
+  },
+].map((t) => ({ cat: 'network', devtype: 'switch', h: 1, src: 'schaetzung', psuN: 2, vendor: '', ...t }));
+/** Adds the Nexus templates once to the templates of this browser (kept if the user deletes them later). */
+function addNexusTemplates() {
+  const KEY = 'rackfrog.builtins.v1';
+  let done = [];
+  try {
+    done = JSON.parse(localStorage.getItem(KEY)) || [];
+  } catch (e) {}
+  if (done.includes('nexus1')) return;
+  for (const t of NEXUS_TEMPLATES) if (!TPL.some((x) => x.id === t.id)) TPL.push(normTpl(clone(t)));
+  try {
+    localStorage.setItem(KEY, JSON.stringify([...done, 'nexus1']));
+    localStorage.setItem(LS_TPL, JSON.stringify(TPL));
+  } catch (e) {}
 }

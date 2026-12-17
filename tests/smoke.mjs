@@ -733,6 +733,29 @@ await test('v0.10: Cisco port names, transceivers with breakout, panel port name
   assert(r.block === 'B2-1', 'block ' + r.block);
 });
 
+await test('v0.10: Nexus templates and front panel', async () => {
+  const r = await page.evaluate(() => {
+    const t = TPL.find((x) => x.id === 'tpl_n9k_93180yc_fx3');
+    const it = itemFromTpl(t, rackRoomRacks()[0], { u: 1 });
+    const div = document.createElement('div');
+    div.innerHTML = faceplateSvg(it, { px: 1 });
+    const g = TPL.find((x) => x.id === 'tpl_n9k_9332d_gx2b');
+    const ps = devPorts(itemFromTpl(g, null, {}));
+    return {
+      n: TPL.filter((x) => /^tpl_n9k_/.test(x.id)).length,
+      face: isFaceDev(it),
+      ports: div.querySelectorAll('[data-port]').length,
+      first: ps
+        .map((p) => p.name)
+        .slice(0, 3)
+        .join(),
+      mgmt: ps.at(-1).name,
+    };
+  });
+  assert(r.n === 5 && r.face && r.ports === 55, 'templates/front panel ' + JSON.stringify(r));
+  assert(r.first === 'Eth1/33,Eth1/34,Eth1/1' && r.mgmt === 'mgmt0', 'names ' + JSON.stringify(r));
+});
+
 await test('no runtime errors', async () => {
   assert(errors.length === 0, errors.join('; '));
 });

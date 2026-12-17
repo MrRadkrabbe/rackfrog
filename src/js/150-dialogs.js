@@ -65,7 +65,7 @@ function tplEditor(t) {
     <div class="grid2">${fld('Seitenleisten-Kategorie', sel('group', x.group || '', grpOpts))}${fld('Farbe', colorField(itemColor(x), 'data-k="color"'))}</div>
     <div data-sec="vendor"><h4 class="sech">Hersteller</h4><div class="grid2">${fld('Hersteller', sel('vendor', x.vendor || '', venOpts))}<div data-sec="active">${fld('Gerätetyp', sel('devtype', x.devtype || guessType(x) || 'other', DEVTYPES))}</div></div></div>
     <div class="grid2">${fld('Icon', `<input type="hidden" data-k="icon" value="${esc(x.icon || '')}"><button type="button" class="btn ghost iconbtn" id="tplIcon">${ic(devIcon(x))}<span>${x.icon ? 'Eigenes Icon' : 'Automatisch'}</span></button>`)}<div></div></div>
-    <div data-sec="nics"><h4 class="sech">Netzwerkschnittstellen</h4><div id="tplNics"></div></div>
+    <div data-sec="nics"><h4 class="sech">Netzwerkschnittstellen</h4><div id="tplNics"></div><div id="tplFace" class="tplface"></div></div>
     <div data-sec="power"><h4 class="sech">Leistungsaufnahme</h4><div class="grid3">${fld('Elektro (W)', inp('elec', x.elec, 'number'))}${fld('Klima (W, leer = automatisch)', inp('klima', x.klimaAuto ? '' : x.klima, 'number'))}${fld('Wertquelle', sel('src', x.src, SRC))}</div>
       <div class="grid3">${fld('Netzteile (Anzahl)', inp('psuN', tplPsuN(x), 'number', 'min="1" max="8"'))}<div class="minihint" style="grid-column:span 2;align-self:end">Beim Einbauen werden die Netzteile reihum auf die Stromkreise verteilt (NT 1 → A, NT 2 → B …).</div></div>
       <div data-sec="active" class="grid2">${fld('Luftstrom', sel('airflow', x.airflow === 'none' ? 'f2b' : x.airflow, AIRFLOW))}<div></div></div></div>
@@ -165,14 +165,40 @@ function tplEditor(t) {
   let tnics = clone(x.nics || []);
   const drawNics = () => {
     const forms = Object.keys(PORT_FORMS),
-      kinds = portKinds();
+      kinds = [{ id: '', name: 'Ohne Funktion' }, ...portKinds()];
+    const MARKS = [
+      ['', 'Keine Markierung'],
+      ['#8fe33a', 'Grün'],
+      ['#4fb3e8', 'Blau'],
+      ['#e5c33b', 'Gelb'],
+      ['#e5484d', 'Rot'],
+    ];
+    const lay = (n, i) =>
+      `<div class="niclay"><select data-tn="${i}" data-nf="rows" title="Reihen auf der Frontplatte"><option value="">Reihen: auto</option><option value="1" ${+n.rows === 1 ? 'selected' : ''}>1 Reihe</option><option value="2" ${+n.rows === 2 ? 'selected' : ''}>2 Reihen</option></select><select data-tn="${i}" data-nf="ord" title="Zählung"><option value="">1 oben, 2 unten</option><option value="row" ${n.ord === 'row' ? 'selected' : ''}>Zeilenweise</option></select><input type="number" min="0" max="32" data-tn="${i}" data-nf="blk" value="${n.blk || ''}" placeholder="Block" title="Spalten je Block (Abstand dazwischen), leer = ohne"><select data-tn="${i}" data-nf="mark" title="Farbige Markierung der Nummern">${MARKS.map(([v, l]) => `<option value="${v}" ${v === (n.mark || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
     bg.querySelector('#tplNics').innerHTML =
       tnics
         .map(
           (n, i) =>
-            `<div class="nicrow"><input type="number" min="0" max="128" data-tn="${i}" data-nf="n" value="${n.n}"><select data-tn="${i}" data-nf="form">${forms.map((f) => `<option ${f === n.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-tn="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === n.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select><button type="button" class="minibtn" data-tndel="${i}">${ic('x', 'i', 'width:13px;height:13px')}</button><input class="nicpre" data-tn="${i}" data-nf="pre" value="${esc(n.pre ?? '')}" placeholder="Präfix" title="Präfix der Portnamen, z. B. Eth1/ (leer = Standard)"><input class="nicstart" type="number" min="1" data-tn="${i}" data-nf="start" value="${n.start ?? ''}" placeholder="auto" title="Erste Portnummer (leer = fortlaufend)"></div>`,
+            `<div class="nicrow"><input type="number" min="0" max="128" data-tn="${i}" data-nf="n" value="${n.n}"><select data-tn="${i}" data-nf="form">${forms.map((f) => `<option ${f === n.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-tn="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === n.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select><button type="button" class="minibtn" data-tndel="${i}">${ic('x', 'i', 'width:13px;height:13px')}</button><input class="nicpre" data-tn="${i}" data-nf="pre" value="${esc(n.pre ?? '')}" placeholder="Präfix" title="Präfix der Portnamen, z. B. Eth1/ (leer = Standard)"><input class="nicstart" type="number" min="0" data-tn="${i}" data-nf="start" value="${n.start ?? ''}" placeholder="auto" title="Erste Portnummer (leer = fortlaufend)">${lay(n, i)}</div>`,
         )
         .join('') + `<button type="button" class="btn ghost" data-tnadd>${ic('plus')}Schnittstelle</button>`;
+    drawFace();
+  };
+  /** Live preview of the front panel (switches and routers). */
+  const drawFace = () => {
+    const box = bg.querySelector('#tplFace');
+    if (!box) return;
+    const pv = {
+      id: 'tplpv',
+      name: bg.querySelector('[data-k=name]')?.value || '',
+      type: bg.querySelector('[data-k=type]')?.value || '',
+      devtype: bg.querySelector('[data-k=devtype]')?.value || x.devtype,
+      h: +(bg.querySelector('[data-k=h]')?.value || x.h || 1),
+      nics: tnics,
+    };
+    box.innerHTML = isFaceDev(pv)
+      ? `<div class="setlbl">Vorschau der Frontplatte</div>${faceplateSvg(pv, { px: 1.45 })}`
+      : '';
   };
   drawNics();
   const nicBox = bg.querySelector('#tplNics');
@@ -183,8 +209,18 @@ function tplEditor(t) {
     const f = t.dataset.nf;
     if (f === 'n') n.n = Math.max(0, Math.min(128, Math.round(+t.value || 0)));
     else if (f === 'pre') t.value === '' ? delete n.pre : (n.pre = t.value);
-    else if (f === 'start') +t.value > 0 ? (n.start = Math.round(+t.value)) : delete n.start;
+    else if (f === 'start')
+      t.value !== '' && +t.value >= 0 ? (n.start = Math.round(+t.value)) : delete n.start;
+    else if (f === 'rows' || f === 'blk') +t.value > 0 ? (n[f] = Math.round(+t.value)) : delete n[f];
+    else if ((f === 'ord' || f === 'mark') && !t.value) delete n[f];
     else n[f] = t.value;
+    drawFace();
+  });
+  nicBox.addEventListener('change', (e) => {
+    if (e.target.dataset.tn) drawFace();
+  });
+  bg.addEventListener('input', (e) => {
+    if (['name', 'type', 'h', 'devtype'].includes(e.target.dataset?.k)) drawFace();
   });
   nicBox.addEventListener('click', (e) => {
     if (e.target.closest('[data-tnadd]')) {

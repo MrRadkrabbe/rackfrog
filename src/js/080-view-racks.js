@@ -319,11 +319,15 @@ function renderElev(r, face, showLbl, ph) {
       v.unsure ? 'unsure' : '',
       CUR_HL && CUR_HL.items.has(it.id) ? 'hlpanel' : '',
       circDim(r, it, mode) ? 'circdim' : '',
+      mode === 'solid' && !half && isFaceDev(it) && UI.zoom >= FACE_ZOOM ? 'faceon' : '',
     ].join(' ');
     const isPatch = it.cat === 'patch' && !half && (mode === 'solid' || mode === 'rear');
     const sub = it.cat === 'patch' ? (it.subShow === 'label' && it.type ? it.type : patchShort(it)) : it.type;
     let inner_ = `<div class="dtx"><div class="dn">${esc(it.name)}</div>${sub && it.cat !== 'cable' && (it.h > 1 || !isPatch || true) ? `<div class="dt">${esc(sub)}</div>` : ''}</div>`;
-    if (isPatch) inner_ += patchHtml(it, mode === 'rear' ? 'rear' : 'front');
+    // switches show their real front panel from a certain zoom on
+    const showFace = mode === 'solid' && !half && isFaceDev(it) && UI.zoom >= FACE_ZOOM;
+    if (showFace) inner_ = faceplateSvg(it);
+    else if (isPatch) inner_ += patchHtml(it, mode === 'rear' ? 'rear' : 'front');
     else if (it.frame && mode === 'solid') inner_ += frameHtml(it, ph !== 'ziel');
     else if (mode === 'solid' && nicsOf(it).length) inner_ += nicStrip(it);
     else if (mode === 'solid' && ACTIVE.has(it.cat) && it.status !== 'reserve')

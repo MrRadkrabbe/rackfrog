@@ -2208,3 +2208,42 @@
 .ppt:hover {
   filter: brightness(1.4);
 }
+
+/* front panels of switches */
+.dev.faceon {
+  padding: 0;
+  background: #25282d;
+}
+.dev.faceon::before {
+  display: none;
+}
+.dev.faceon > .fpsvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tplface {
+  margin-top: 10px;
+}
+.tplface svg,
+.pe-svg .fpsvg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+.niclay {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.niclay select,
+.niclay input {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+.nicrow .niclay {
+  grid-column: 1 / -1;
+}

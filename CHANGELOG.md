@@ -14,6 +14,17 @@
 - **Patch panel ports:** every port of a block, generic segment and cassette (LC front, MPO rear) has a name;
   the patterns are set in Settings → Ports & cables ("B{B}-{P}", "{N}", "K{K}-G{G}-{L}", "K{K}-G{G}-MPO").
   The detail view shows the name on hover.
+- **Front panels (beta3):** switches and routers are drawn as a real 19" front panel: rack ears, name and status
+  LEDs, port cages in true size with the numbers above (top row) and below (bottom row), coloured edge for the
+  port kind, LED for a fitted transceiver. Shown in the port editor (double-click the device) and in the rack
+  view from 125 % zoom.
+- **Layout per interface row** (template dialog, with live preview): rows (auto / 1 / 2), numbering (1 top /
+  2 bottom, or row by row), columns per block, coloured marking of the numbers. Start number 0 is allowed
+  (mgmt0).
+- **Port kind per port** in the port editor (e.g. single MoIP Amber ports in an otherwise unassigned row).
+- **Cisco Nexus templates:** 9332D-GX2B, 93600CD-GX, 93180YC-FX3, 93108TC-FX3P, 9348GC-FX3 with their port
+  layout, mgmt0 and two power supplies (power as an estimate). They are added once to the templates of the
+  browser.
 - Fix (beta2): a name clash in beta1 broke the port counts of patch panels (chips below the rack, Excel import
   and export); the build now refuses two top-level functions with the same name.
 

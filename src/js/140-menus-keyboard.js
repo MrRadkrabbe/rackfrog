@@ -468,7 +468,7 @@ $('#menuBtn').onclick = (e) => {
         'Vorlagen auf Standard zurücksetzen',
         () => {
           if (confirm('Alle Vorlagen durch die Standardvorlagen ersetzen?')) {
-            TPL = DEFAULT_TEMPLATES.map(normTpl);
+            TPL = [...DEFAULT_TEMPLATES, ...NEXUS_TEMPLATES.map(clone)].map(normTpl);
             renderTemplates();
             persist();
           }

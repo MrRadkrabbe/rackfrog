@@ -1342,14 +1342,14 @@ function psuEditor(it, r) {
 /** Interface list of a device plus its front view (double click enlarges). */
 function nicEditor(it) {
   const forms = Object.keys(PORT_FORMS);
-  const kinds = portKinds();
+  const kinds = [{ id: '', name: 'Ohne Funktion' }, ...portKinds()];
   const dpre = defaultPortPre(it);
   return `${nicsOf(it).length ? `<div class="nicview" data-act="nicView" title="Doppelklick: Ports bearbeiten">${nicSvg(it)}</div>` : ''}${(
     it.nics || []
   )
     .map(
       (x, i) =>
-        `<div class="nicrow"><input type="number" min="0" max="128" data-nic="${i}" data-nf="n" value="${x.n ?? ''}" title="Anzahl"><select data-nic="${i}" data-nf="form">${forms.map((f) => `<option ${f === x.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-nic="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === x.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}<option value="__newkind">＋ Neue Art …</option></select><button class="minibtn" data-act="delNic" data-i="${i}" title="Zeile entfernen">${ic('x', 'i', 'width:13px;height:13px')}</button><input class="nicpre" data-nic="${i}" data-nf="pre" value="${esc(x.pre ?? '')}" placeholder="${esc(dpre || 'Präfix')}" title="Präfix der Portnamen (leer = ${esc(dpre || 'keins')})"><input class="nicstart" type="number" min="1" data-nic="${i}" data-nf="start" value="${x.start ?? ''}" placeholder="auto" title="Erste Portnummer (leer = fortlaufend)"></div>`,
+        `<div class="nicrow"><input type="number" min="0" max="128" data-nic="${i}" data-nf="n" value="${x.n ?? ''}" title="Anzahl"><select data-nic="${i}" data-nf="form">${forms.map((f) => `<option ${f === x.form ? 'selected' : ''}>${f}</option>`).join('')}</select><select data-nic="${i}" data-nf="kind">${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === x.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}<option value="__newkind">＋ Neue Art …</option></select><button class="minibtn" data-act="delNic" data-i="${i}" title="Zeile entfernen">${ic('x', 'i', 'width:13px;height:13px')}</button><input class="nicpre" data-nic="${i}" data-nf="pre" value="${esc(x.pre ?? '')}" placeholder="${esc(dpre || 'Präfix')}" title="Präfix der Portnamen (leer = ${esc(dpre || 'keins')})"><input class="nicstart" type="number" min="0" data-nic="${i}" data-nf="start" value="${x.start ?? ''}" placeholder="auto" title="Erste Portnummer (leer = fortlaufend)"></div>`,
     )
     .join(
       '',
@@ -1401,7 +1401,7 @@ $('#inspector').addEventListener('input', (e) => {
     if (t.dataset.nf === 'pre') {
       if (t.value === '') delete x.pre;
       else x.pre = t.value;
-    } else if (+t.value > 0) x.start = Math.round(+t.value);
+    } else if (t.value !== '' && +t.value >= 0) x.start = Math.round(+t.value);
     else delete x.start;
     renderMainSoon();
   }

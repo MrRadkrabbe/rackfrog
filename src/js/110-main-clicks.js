@@ -270,6 +270,10 @@ function itemDbl(id) {
     openPatchView(f.item.id);
     return;
   }
+  if (f && isFaceDev(f.item)) {
+    openNicView(f.item.id);
+    return;
+  }
   setTimeout(() => {
     const i = $('#inspector input[data-k=name]');
     i && (i.focus(), i.select());

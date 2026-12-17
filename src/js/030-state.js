@@ -200,6 +200,7 @@ function load() {
   } catch (e) {}
   if (!Array.isArray(TPL)) TPL = DEFAULT_TEMPLATES.map(normTpl);
   else TPL = TPL.map(normTpl);
+  addNexusTemplates();
   try {
     Object.assign(UI, JSON.parse(localStorage.getItem(LS_UI)) || {});
   } catch (e) {}
